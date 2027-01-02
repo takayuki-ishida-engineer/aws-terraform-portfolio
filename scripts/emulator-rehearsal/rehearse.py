@@ -118,6 +118,12 @@ def expected_for(scenario):
     return dict(SCENARIOS[scenario]['expected'])
 
 
+def operations_of(spec):
+    """OPERATIONS, with the teardown switch before the destroy plan where the scenario has one."""
+    at = OPERATIONS.index('destroy_plan')
+    return OPERATIONS[:at] + (['teardown_plan', 'teardown'] if 'teardown' in spec else []) + OPERATIONS[at:]
+
+
 def resource_id(attributes):
     """Identity of a planned or stored resource; a few types have no `id` attribute."""
     attributes = attributes or {}
@@ -181,10 +187,7 @@ class Rehearsal:
         self.expected = expected_for(name)
         self.root_dir = WORK / 'roots' / name / self.spec['root']
         self.root_controls = {}
-        ops = list(OPERATIONS)
-        if 'teardown' in self.spec:
-            ops[ops.index('destroy_plan'):ops.index('destroy_plan')] = ['teardown_plan', 'teardown']
-        self.ops = dict.fromkeys(ops, 'NOT_TESTED')
+        self.ops = dict.fromkeys(operations_of(self.spec), 'NOT_TESTED')
         self.creation_attempted, self.baseline, self.state_ids, self.plans = False, None, {}, {}
         self.probe, self.probe_endpoint, self.unsupported = None, None, []
         self.current = 'provider-init'
@@ -338,6 +341,7 @@ class Rehearsal:
             env.update(AWS_ACCESS_KEY_ID=changed['aws_access_key_id'],
                        AWS_SECRET_ACCESS_KEY=changed['aws_secret_access_key'], AWS_SHARED_CREDENTIALS_FILE='/dev/null')
             result = self.run(base, ok=(0, 254, 255), env=env)
+            require(result.returncode != 0, 'auth-request-accepted')  # accepted by the CLI: no second opinion
             observed = cli_error_code(result, 'GetCallerIdentity')
             if result.returncode == 254 and observed == code:
                 emit('auth-reject-' + field.split('_')[1], 'PASS', code=code)
@@ -434,8 +438,20 @@ class Rehearsal:
 
     @staticmethod
     def live(kind, row):
-        state = row.get('State')
-        return not (kind in ('aws_nat_gateway', 'aws_vpc_endpoint') and str(state).lower() in ('deleted', 'deleting'))
+        """Not deleted yet. A pending deletion is neither a usable resource nor a finished cleanup."""
+        return not (kind in ('aws_nat_gateway', 'aws_vpc_endpoint') and str(row.get('State')).lower() == 'deleted')
+
+    def deleting(self, kind, row):
+        return self.live(kind, row) and str(row.get('State')).lower() == 'deleting'
+
+    def settled_inventory(self, seconds=60):
+        """The inventory once no deletion is pending, or the last one read when the time is over."""
+        deadline = time.monotonic() + seconds
+        while True:
+            current = self.inventory()
+            if time.monotonic() >= deadline or not any(self.deleting(k, r) for k, rows in current.items() for r in rows.values()):
+                return current
+            time.sleep(2)
 
     def baseline_preserved(self, current):
         for kind, rows in self.baseline.items():
@@ -450,12 +466,17 @@ class Rehearsal:
         if action == 'delete':
             args.append('-destroy')
         self.tf(*args)
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        plan = strict_json(self.tf('show', '-json', str(path)).stdout)
-        require(hashlib.sha256(path.read_bytes()).hexdigest() == digest, 'plan-changed-during-review')
+        plan, digest = self.saved_plan(path)
         self.inspect(plan, action, phase)
         self.plans[str(path)] = digest
         return path
+
+    def saved_plan(self, path):
+        """A saved plan as JSON and the hash of its file. apply() takes only a file whose hash is in self.plans."""
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        plan = strict_json(self.tf('show', '-json', str(path)).stdout)
+        require(hashlib.sha256(path.read_bytes()).hexdigest() == digest, 'plan-changed-during-review')
+        return plan, digest
 
     def inspect(self, plan, action, phase):
         require(plan.get('terraform_version') == '1.17.0', 'plan-version')
@@ -694,7 +715,7 @@ class Rehearsal:
                             for r in table.get('Routes', [])), 'api-route')
                 continue
             row = current[kind].get(a['id'])
-            require(row is not None and self.live(kind, row), 'api-missing:' + kind)
+            require(row is not None and self.live(kind, row) and not self.deleting(kind, row), 'api-missing:' + kind)
             require(a['id'] not in self.baseline[kind], 'owned-id-preexisting:' + kind)
             tags = {t['Key']: t['Value'] for t in row.get('Tags', [])}
             require(tags.get('VerificationRun') == self.run_id and tags.get('Phase') == phase
@@ -751,10 +772,7 @@ class Rehearsal:
             result['interface_endpoint'] = {'create': 'accepted', 'state': row.get('State'), 'private_dns': row.get('PrivateDnsEnabled'),
                                             'subnets': len(row.get('SubnetIds', [])), 'groups': len(row.get('Groups', [])),
                                             'dns_entries': len(row.get('DnsEntries', []))}
-            self.aws('ec2', 'delete-vpc-endpoints', '--vpc-endpoint-ids', endpoint)
-            left = [e for e in self.aws('ec2', 'describe-vpc-endpoints')['VpcEndpoints']
-                    if e['VpcEndpointId'] == endpoint and self.live('aws_vpc_endpoint', e)]
-            require(not left, 'probe-endpoint-not-deleted')
+            self.delete_probe_endpoint()
             result['interface_endpoint']['delete'] = 'verified'
             self.probe_endpoint = None
         else:
@@ -766,8 +784,13 @@ class Rehearsal:
         emit('sg-default-egress-probe', 'PASS', **result)
         self.notes.append({'security_group_probe': result})
 
+    def delete_probe_endpoint(self):
+        self.aws('ec2', 'delete-vpc-endpoints', '--vpc-endpoint-ids', self.probe_endpoint)
+        row = self.settled_inventory()['aws_vpc_endpoint'].get(self.probe_endpoint)
+        require(row is None or not self.live('aws_vpc_endpoint', row), 'probe-endpoint-not-deleted')
+
     def absence(self):
-        current = self.inventory()
+        current = self.settled_inventory()
         self.baseline_preserved(current)
         for address, rid in self.state_ids.items():
             kind = self.expected[address]
@@ -799,7 +822,7 @@ class Rehearsal:
         self.current = 'read'
         read = WORK / (self.name + '-refresh.tfplan')
         code = self.tf('plan', '-refresh-only', '-detailed-exitcode', '-input=false', '-no-color', '-out=' + str(read), ok=(0, 2)).returncode
-        refreshed = strict_json(self.tf('show', '-json', str(read)).stdout)
+        refreshed, digest = self.saved_plan(read)
         drift = self.drift_summary(refreshed)
         if self.spec['refresh'] == 'api-cognito':
             self.check_refresh_api(refreshed, drift, self.state()[CA + 'aws_cognito_user_pool_domain.this']['domain'])
@@ -814,7 +837,8 @@ class Rehearsal:
             require(not drift and not outputs, 'refresh-drift-unexpected')
         emit('refresh-convergence', 'PASS', root=self.name, exit_code=code, drift=[{'address': x['address'], 'changed': sorted(x['changed'])} for x in drift])
         if code == 2:
-            self.tf('apply', '-input=false', '-no-color', str(read))
+            self.plans[str(read)] = digest
+            self.apply(read)
         again = self.tf('plan', '-refresh-only', '-detailed-exitcode', '-input=false', '-no-color', ok=(0, 2)).returncode
         require(again == 0, 'refresh-not-converged')
         self.op('read')
@@ -846,12 +870,22 @@ class Rehearsal:
         self.current = 'api_absence'
         self.absence(); self.op('api_absence'); self.op('baseline_preserved'); self.ctl('13')
 
+    def recovery_owned(self, attrs):
+        """Every resource in State is one of this run's, before recovery changes any of them."""
+        require(set(attrs) <= set(self.expected), 'recovery-state-unexpected')
+        for address, value in attrs.items():
+            kind = self.expected[address]
+            if kind not in self.spec['untagged']:
+                require(kind not in self.baseline or resource_id(value) not in self.baseline[kind], 'recovery-never-delete-preexisting')
+                require(value.get('tags_all', {}).get('VerificationRun') == self.run_id, 'recovery-owner-tag')
+
     def recover(self):
         """Clean up only positively identified, test-owned resources after a failure."""
         if getattr(self, 'probe_endpoint', None):
-            row = self.aws('ec2', 'describe-vpc-endpoints', '--vpc-endpoint-ids', self.probe_endpoint)['VpcEndpoints'][0]
-            require({t['Key']: t['Value'] for t in row.get('Tags', [])}.get('VerificationRun') == self.run_id, 'recovery-probe-endpoint')
-            self.aws('ec2', 'delete-vpc-endpoints', '--vpc-endpoint-ids', self.probe_endpoint)
+            row = self.settled_inventory()['aws_vpc_endpoint'].get(self.probe_endpoint)
+            if row is not None and self.live('aws_vpc_endpoint', row):
+                require({t['Key']: t['Value'] for t in row.get('Tags', [])}.get('VerificationRun') == self.run_id, 'recovery-probe-endpoint')
+                self.delete_probe_endpoint()
             emit('recovery-probe-endpoint-deleted', 'PASS'); self.probe_endpoint = None
         if self.probe:
             row = self.aws('ec2', 'describe-security-groups', '--group-ids', self.probe)['SecurityGroups'][0]
@@ -861,6 +895,7 @@ class Rehearsal:
             self.aws('ec2', 'delete-security-group', '--group-id', self.probe)
             emit('recovery-probe-deleted', 'PASS'); self.probe = None
         attrs = self.state()
+        self.recovery_owned(attrs)
         teardown = self.spec.get('teardown', {}).get('changes', {})
         if attrs and set(teardown) & set(attrs):
             # Protection blocks deletion: apply only the reviewed teardown switch first.
@@ -870,32 +905,29 @@ class Rehearsal:
             self.variables(phase, teardown=True)
             path = WORK / (self.name + '-recovery-teardown.tfplan')
             self.tf('plan', '-input=false', '-no-color', '-out=' + str(path))
-            plan = strict_json(self.tf('show', '-json', str(path)).stdout)
+            plan, digest = self.saved_plan(path)
             for c in plan.get('resource_changes', []):
                 before, after = c['change']['before'] or {}, c['change']['after'] or {}
                 changed = {k for k in set(before) | set(after) if before.get(k) != after.get(k)}
                 require(c['address'] in attrs and (c['change']['actions'] == ['no-op']
                         or (c['change']['actions'] == ['update'] and changed <= set(teardown.get(c['address'], {})))),
                         'recovery-teardown-scope')
-            self.tf('apply', '-input=false', '-no-color', str(path))
+            self.plans[str(path)] = digest
+            self.apply(path)
             emit('recovery-teardown', 'PASS', root=self.name)
             attrs = self.state()
+            self.recovery_owned(attrs)
         if attrs:
-            require(set(attrs) <= set(self.expected), 'recovery-state-unexpected')
             self.state_ids = {a: resource_id(v) for a, v in attrs.items()}
-            for address, value in attrs.items():
-                kind = self.expected[address]
-                if kind not in self.spec['untagged']:
-                    require(kind not in self.baseline or resource_id(value) not in self.baseline[kind], 'recovery-never-delete-preexisting')
-                    require(value.get('tags_all', {}).get('VerificationRun') == self.run_id, 'recovery-owner-tag')
             path = WORK / (self.name + '-recovery.tfplan')
             self.tf('plan', '-destroy', '-input=false', '-no-color', '-out=' + str(path))
-            plan = strict_json(self.tf('show', '-json', str(path)).stdout)
+            plan, digest = self.saved_plan(path)
             changes = plan.get('resource_changes', [])
             require(changes and all(c['change']['actions'] == ['delete'] and c['address'] in attrs
                                     and resource_id(c['change']['before']) == resource_id(attrs[c['address']]) for c in changes),
                     'recovery-plan-scope')
-            self.tf('apply', '-input=false', '-no-color', str(path))
+            self.plans[str(path)] = digest
+            self.apply(path)
             require(self.state() == {}, 'recovery-state-not-empty')
             emit('recovery-destroy', 'PASS', resources=len(changes))
         self.absence()
@@ -937,13 +969,17 @@ def as_failure(error):
 
 
 def rehearse_root(r, name):
-    """Prepare, rehearse and clean up one root; never stops the remaining roots."""
+    """Prepare, rehearse and clean up one root. True when the next root may start.
+
+    A failed command of this root does not stop the others once everything it created is gone. A check that did not
+    hold, or a recovery that did not finish, does: no further resource is created after it.
+    """
     r.begin_root(name)
-    failure = None
+    failure, checks_held = None, True
     try:
         r.prepare_root(); r.lifecycle()
     except Exception as error:  # noqa: BLE001  classified below, private values never printed
-        failure = as_failure(error)
+        failure, checks_held = as_failure(error), isinstance(error, Failure)
     status = 'PASS'
     if failure:
         status = classify(r, failure)
@@ -969,6 +1005,15 @@ def rehearse_root(r, name):
     emit('root-result', status, root=name, resource_cleanup=cleanup)
     shutil.rmtree(WORK / 'roots' / name, ignore_errors=True)
     r.spec, r.root_dir = None, None
+    return checks_held and cleanup != 'FAIL'
+
+
+def not_started(name):
+    """The record of a root that did not start because of an earlier one."""
+    spec = SCENARIOS[name]
+    return {'description': spec['description'], 'resources': len(spec['expected']), 'status': 'NOT_TESTED',
+            'operations': dict.fromkeys(operations_of(spec), 'NOT_TESTED'), 'controls': {}, 'resource_cleanup': 'NOT_TESTED',
+            'unsupported_apis': [], 'failure': None}
 
 
 def main():
@@ -981,8 +1026,12 @@ def main():
         emit('failure', 'BLOCKED', operation=r.current, label=safe(setup_failure.label), api=setup_failure.api,
              detail=setup_failure.detail)
     if setup_failure is None:
+        may_start = True
         for name in r.root_names:
-            rehearse_root(r, name)
+            if may_start:
+                may_start = rehearse_root(r, name)
+            else:
+                r.results[name] = not_started(name)
     receipts = r.cleanup()
     results = r.results
     ran = bool(results) and len(results) == len(r.root_names)
@@ -991,7 +1040,8 @@ def main():
     if (ran and all(x['resource_cleanup'] in ('PASS',) for x in results.values())
             and receipts.get('material') == 'PASS' and receipts.get('process') == 'PASS'):
         r.ctl('14')
-    passed = setup_failure is None and ran and all(x['status'] == 'PASS' for x in results.values())
+    passed = (setup_failure is None and ran and all(x['status'] == 'PASS' for x in results.values())
+              and all(v == 'PASS' for v in r.controls.values()))
     versions = {k: r.prepared['versions'][k].get('version', r.prepared['versions'][k]) if isinstance(r.prepared['versions'][k], dict)
                 else r.prepared['versions'][k] for k in ('emulator', 'terraform', 'awscli', 'provider')}
     summary = {'run_id': r.run_id, 'tested_sha': r.meta['sha'], 'harness_sha256': r.meta.get('harness_sha256'),
@@ -1005,8 +1055,7 @@ def main():
     (EVIDENCE / ('summary-' + r.run_id + '.json')).write_text(json.dumps(summary, indent=2))
     # The complete non-secret record also goes to stdout, so a CI job log and job summary keep it.
     emit('summary-record', 'PASS', record=summary)
-    emit('summary', 'PASS' if passed and all(v == 'PASS' for v in r.controls.values()) else 'INCOMPLETE',
-         roots={k: v['status'] for k, v in results.items()}, controls=r.controls)
+    emit('summary', 'PASS' if passed else 'INCOMPLETE', roots={k: v['status'] for k, v in results.items()}, controls=r.controls)
     return 0 if passed else 1
 
 

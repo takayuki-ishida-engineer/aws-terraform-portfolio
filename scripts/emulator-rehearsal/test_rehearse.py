@@ -11,6 +11,7 @@ import io
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -294,6 +295,227 @@ class CognitoRefreshTests(Quiet):
                 self.rejects(label, r.check_refresh_api, doc, r.drift_summary(doc), domain)
 
 
+NAT_KIND, ENDPOINT_KIND = 'aws_nat_gateway', 'aws_vpc_endpoint'
+
+
+class Clock:
+    """Time without waiting: every sleep only moves the clock."""
+    def __init__(self):
+        self.now = 0
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+class DeletionTests(Quiet):
+    """Nothing that is still being deleted counts as deleted, and the wait for it has an end."""
+    def rows(self, r, *states):
+        """An inventory that shows the next state at every read and then stays at the last one."""
+        left = list(states)
+
+        def read():
+            state = left.pop(0) if len(left) > 1 else left[0]
+            return {NAT_KIND: {}, ENDPOINT_KIND: {} if state is None else {'vpce-1': {
+                'VpcEndpointId': 'vpce-1', 'State': state, 'Tags': [{'Key': 'VerificationRun', 'Value': RUN_ID}]}}}
+        r.inventory, r.baseline, r.state_ids = read, {NAT_KIND: {}, ENDPOINT_KIND: {}}, {}
+        return r
+
+    def test_pending_deletion_is_waited_for_and_never_accepted(self):
+        for states, label in [(('deleted',), None), ((None,), None), (('deleting', 'deleting', 'deleted'), None),
+                              (('Deleting', None), None), (('deleting',), 'residual-resource:aws_vpc_endpoint'),
+                              (('available',), 'residual-resource:aws_vpc_endpoint')]:
+            with self.subTest(states=states), mock.patch.object(rehearse, 'time', Clock()) as clock:
+                r = self.rows(harness(), *states)
+                if label is None:
+                    r.absence()
+                else:
+                    self.rejects(label, r.absence)
+                self.assertEqual(clock.now, {1: 60 if states == ('deleting',) else 0}.get(len(states), 2 * (len(states) - 1)))
+
+    def test_probe_endpoint_deletion(self):
+        for states, label in [(('deleting', 'deleted'), None), ((None,), None),
+                              (('deleting',), 'probe-endpoint-not-deleted'), (('available',), 'probe-endpoint-not-deleted')]:
+            with self.subTest(states=states), mock.patch.object(rehearse, 'time', Clock()):
+                r = self.rows(harness(), *states)
+                r.probe_endpoint, r.aws = 'vpce-1', mock.Mock()
+                if label is None:
+                    r.delete_probe_endpoint()
+                else:
+                    self.rejects(label, r.delete_probe_endpoint)
+                r.aws.assert_called_once_with('ec2', 'delete-vpc-endpoints', '--vpc-endpoint-ids', 'vpce-1')
+
+    def test_a_resource_being_deleted_is_not_an_owned_resource(self):
+        r = harness()
+        address = next(a for a, k in r.expected.items() if k == ENDPOINT_KIND)
+        r.expected = {address: ENDPOINT_KIND}
+        attrs = {VPC: {'id': 'vpc-1'}, address: {'id': 'vpce-1', 'tags_all': tags('create')}}
+        r.state_ids, r.baseline = {address: 'vpce-1'}, {ENDPOINT_KIND: {}}
+        row = {'VpcId': 'vpc-1', 'ServiceName': 's', 'Tags': [{'Key': k, 'Value': v} for k, v in tags('create').items()]}
+        r.api_check_ec2({ENDPOINT_KIND: {'vpce-1': dict(row, State='available')}, 'aws_security_group': {}}, attrs, 'create')
+        for state in ('deleting', 'deleted'):
+            self.rejects('api-missing:aws_vpc_endpoint', r.api_check_ec2,
+                         {ENDPOINT_KIND: {'vpce-1': dict(row, State=state)}, 'aws_security_group': {}}, attrs, 'create')
+
+
+class RecoveryTests(Quiet):
+    """Recovery changes nothing before every resource in State is proven to be this run's, and applies reviewed files only."""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+        patch = mock.patch.object(rehearse, 'WORK', self.work)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.calls = []
+
+    def recovering(self, owner=RUN_ID, baseline=(), swap=None):
+        """The api root after a failed run: one protected user pool is left in State."""
+        r = harness('api')
+        pool = {'id': 'pool-1', 'deletion_protection': 'ACTIVE', 'tags_all': dict(tags('create'), VerificationRun=owner)}
+        states = [{POOL: pool}, {POOL: dict(pool, deletion_protection='INACTIVE')}, {}]
+        r.plans, r.probe, r.probe_endpoint, r.baseline = {}, None, None, {'aws_cognito_user_pool': dict.fromkeys(baseline)}
+        r.state, r.variables, r.absence = (lambda: states[0]), mock.Mock(), mock.Mock()
+
+        def tf(*args, **_):
+            name = next((Path(a.split('=', 1)[-1]).name for a in args if a.endswith('.tfplan')), None)
+            self.calls.append((args[0], name))
+            if args[0] == 'plan':
+                (self.work / name).write_bytes(b'reviewed')
+            if args[0] == 'show':
+                change = ({'actions': ['delete'], 'before': states[0][POOL], 'after': None} if name == 'api-recovery.tfplan'
+                          else {'actions': ['update'], 'before': pool, 'after': states[1][POOL]})
+                if swap == ('show', name):
+                    (self.work / name).write_bytes(b'other')
+                return mock.Mock(stdout=json.dumps({'resource_changes': [{'address': POOL, 'change': change}]}))
+            if args[0] == 'apply':
+                states.pop(0)
+            return mock.Mock(stdout='{}')
+        r.tf = tf
+        return r
+
+    def test_recovery_in_order(self):
+        r = self.recovering()
+        r.recover()
+        self.assertEqual(self.calls, [(step, name) for name in ('api-recovery-teardown.tfplan', 'api-recovery.tfplan')
+                                      for step in ('plan', 'show', 'apply')])
+        r.absence.assert_called_once_with()
+
+    def test_ownership_comes_before_any_change(self):
+        for label, options in [('recovery-owner-tag', {'owner': 'another-run'}),
+                               ('recovery-never-delete-preexisting', {'baseline': ['pool-1']})]:
+            with self.subTest(label=label):
+                r = self.recovering(**options)
+                self.rejects(label, r.recover)
+                self.assertEqual(self.calls, [])
+                r.variables.assert_not_called()
+
+    def test_only_the_reviewed_file_is_applied(self):
+        for name in ('api-recovery-teardown.tfplan', 'api-recovery.tfplan'):
+            with self.subTest(changed_while_shown=name):
+                self.calls.clear()
+                self.rejects('plan-changed-during-review', self.recovering(swap=('show', name)).recover)
+                self.assertNotIn(('apply', name), self.calls)
+        r = self.recovering()
+        path = self.work / 'api-refresh.tfplan'
+        path.write_bytes(b'reviewed')
+        _, r.plans[str(path)] = r.saved_plan(path)
+        self.calls.clear()
+        path.write_bytes(b'other')
+        self.rejects('reviewed-plan-hash', r.apply, path)
+        self.rejects('reviewed-plan-hash', r.apply, self.recovered_file())
+        self.assertEqual(self.calls, [])
+        # No saved plan is applied past that check.
+        source = (HERE / 'rehearse.py').read_text()
+        self.assertEqual(source.count("self.tf('apply'"), 1)
+        self.assertEqual(source.count("self.tf('show', '-json'"), 1)
+
+    def recovered_file(self):
+        path = self.work / 'never-reviewed.tfplan'
+        path.write_bytes(b'x')
+        return path
+
+
+class SequenceTests(Quiet):
+    """One root after the other, and the exit code of the whole run."""
+    def run_all(self, outcome, recovery=None, receipts=None, control=None):
+        r = rehearse.Rehearsal.__new__(rehearse.Rehearsal)
+        r.meta, r.run_id, r.scenario, r.root_names = {'sha': 'a' * 40}, RUN_ID, 'all', list(rehearse.ALL)
+        r.prepared = {'versions': dict.fromkeys(('emulator', 'terraform', 'awscli', 'provider'), '1')}
+        r.controls = {str(i): 'PASS' if i < 9 and str(i) != control else 'NOT_TESTED' for i in range(1, 15)}
+        r.results, r.notes, r.spec, r.current = {}, [], None, 'setup'
+        r.isolation = r.startup = r.authenticate = r.prepare_root = mock.Mock()
+        r.cleanup = mock.Mock(return_value=dict({'material': 'PASS', 'process': 'PASS'}, **(receipts or {})))
+        started = []
+
+        def lifecycle():
+            started.append(r.name)
+            r.creation_attempted = True
+            if r.name == 'network' and outcome is not None:
+                raise outcome
+            r.ops = dict.fromkeys(r.ops, 'PASS')
+            r.root_controls = dict.fromkeys(('9', '10', '11', '12', '13'), 'PASS')
+        r.lifecycle, r.recover = lifecycle, mock.Mock(side_effect=recovery)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(rehearse, 'Rehearsal', return_value=r), \
+                mock.patch.object(rehearse, 'WORK', Path(folder)), mock.patch.object(rehearse, 'EVIDENCE', Path(folder)), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            code = rehearse.main()
+        rows = [json.loads(line) for line in out.getvalue().splitlines()]
+        return code, started, rows[-2]['record'], rows[-1]
+
+    def test_the_next_root_starts_only_after_a_clean_end(self):
+        both, first = ['network', 'api'], ['network']
+        command = rehearse.Failure('command-failed:terraform', 'CreateX')
+        for outcome, recovery, expected in [(None, None, both), (command, None, both), (command, Blocked('residual-resource:x'), first),
+                                            (Blocked('api-tags:aws_vpc'), None, first), (KeyError('x'), None, first)]:
+            with self.subTest(outcome=outcome, recovery=recovery):
+                code, started, record, last = self.run_all(outcome, recovery)
+                self.assertEqual((started, code), (expected, 0 if outcome is None else 1))
+                self.assertEqual(list(record['roots']), both)
+                api = record['roots']['api']
+                self.assertEqual(api['status'], 'PASS' if expected == both else 'NOT_TESTED')
+                self.assertEqual(set(api['operations'].values()), {api['status']})
+                self.assertEqual(set(api['operations']), {*summarize.REQUIRED_OPERATIONS, 'teardown_plan', 'teardown'})
+                self.assertEqual(last['status'], 'PASS' if outcome is None else 'INCOMPLETE')
+
+    def test_exit_code_includes_every_control_and_cleanup(self):
+        for options in ({'receipts': {'material': 'FAIL'}}, {'receipts': {'process': 'FAIL'}}, {'control': '7'}):
+            with self.subTest(options=options):
+                code, started, record, last = self.run_all(None, **options)
+                self.assertEqual((code, started, last['status']), (1, ['network', 'api'], 'INCOMPLETE'))
+                self.assertEqual(record['controls']['14'], 'NOT_TESTED' if 'receipts' in options else 'PASS')
+
+
+class AuthenticationTests(Quiet):
+    def authenticate(self, code):
+        """Answers of a CLI called with changed credentials. The wire check behind it would always confirm a rejection."""
+        r = harness()
+        r.credentials, r.env = {'aws_access_key_id': 'DUMMY', 'aws_secret_access_key': 'DUMMY'}, {'AWS_CA_BUNDLE': 'x'}
+        r.spec = None
+        r.aws = mock.Mock(return_value={'Account': '000000000000', 'Arn': 'arn:aws:iam::000000000000:user/emulator'})
+        r.run = mock.Mock(return_value=mock.Mock(returncode=code, stdout='', stderr=''))
+
+        def http(request, context):
+            if request == 'real':
+                return contextlib.nullcontext(mock.Mock(status=200, read=lambda n: b''))
+            raise rehearse.urllib.error.HTTPError(None, 403, 'x', {}, io.BytesIO(b''))
+        r.http = http
+        signed = iter(['real', 'changed', 'real', 'changed'])
+        context = mock.Mock(verify_mode=rehearse.ssl.CERT_REQUIRED, check_hostname=True)
+        with mock.patch.object(rehearse.ssl, 'create_default_context', return_value=context), \
+                mock.patch.multiple(rehearse, cli_error_code=mock.Mock(return_value=None), signed_sts_request=lambda *a: next(signed),
+                                    signed_sts_identity=lambda *a: r.aws(), sts_rejection=lambda *a: True,
+                                    unsigned_sts_rejected=lambda *a: True):
+            r.authenticate()
+        return r
+
+    def test_accepted_changed_credentials_stop_the_run(self):
+        self.assertEqual(self.authenticate(254).controls['3'], 'PASS')
+        self.rejects('auth-request-accepted', self.authenticate, 0)
+
+
 def workflow():
     return yaml.load(WORKFLOW.read_text(), Loader=yaml.BaseLoader)
 
@@ -389,6 +611,27 @@ class ContextTests(Quiet):
                 self.assertIsNone(step2_prepare.execution_context(dict(GITHUB, **change)))
         self.assertIsNone(step2_prepare.execution_context({'CI': 'true'}))
 
+    def test_preparation_deletes_nothing_and_needs_the_given_mirror(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder).resolve() / 'base'
+            mirror = base / 'mirror/registry.terraform.io/hashicorp/aws'
+            mirror.mkdir(parents=True)
+            cases = [('step2-base-in-use', {}), ('step2-base-in-use', {'STEP2_PROVIDER_MIRROR': str(base / 'mirror')}),
+                     ('provider-mirror-missing', {'STEP2_PROVIDER_MIRROR': str(base / 'absent')})]
+            for label, change in cases:
+                with self.subTest(label=label, change=sorted(change)), \
+                        mock.patch.dict(os.environ, dict(change, STEP2_BASE=str(base)), clear=True), \
+                        mock.patch.object(step2_prepare.repo_prepare, 'download', side_effect=AssertionError('download')), \
+                        contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(step2_prepare.main([]), 1)
+                self.assertEqual(json.loads(out.getvalue()), {'gate': label, 'status': 'BLOCKED'})
+                self.assertTrue(mirror.is_dir())
+            self.assertEqual([p.name for p in base.iterdir()], ['mirror'])
+        # The launcher never deletes either, and an operator's own Python runs it.
+        launcher = (HERE / 'launch.sh').read_text()
+        self.assertNotRegex(launcher, r'rm -rf[^\n]*(?:\$T|/opt/step2)')
+        self.assertNotIn('/usr/local/bin', launcher)
+
     def test_actions_preflight_refusals(self):
         head = 'a' * 40
         good = dict(GITHUB, ACTOR='owner', TRIGGERING_ACTOR='owner', OWNER='owner', VISIBILITY='public',
@@ -458,7 +701,7 @@ class SummaryTests(Quiet):
 
     def good(self, **override):
         return [{'gate': 'control-1', 'status': 'PASS'},
-                {'gate': 'refresh-convergence', 'status': 'PASS', 'drift': [{'address': 'module.network.aws_eip.nat["ca-central-1a"]'}]},
+                {'gate': 'refresh-convergence', 'status': 'PASS', 'root': 'network', 'drift': [{'address': 'module.network.aws_eip.nat["ca-central-1a"]'}]},
                 {'gate': 'summary-record', 'status': 'PASS', 'record': record(**override)},
                 {'gate': 'host-cleanup', 'status': 'PASS'}]
 
@@ -471,6 +714,12 @@ class SummaryTests(Quiet):
         self.assertIn('manual dispatch by the Owner', text)
         self.assertIn('Owner decision 2026-11-20', text)
         self.assertEqual(sum(1 for line in text.splitlines() if re.fullmatch(r'\| \d+ \| .+ \| PASS \|', line)), 14)
+        self.assertIn('; second refresh unchanged', text)
+        # A run that stopped before the second refresh does not claim its result.
+        unread = root_record(status='FAIL', operations=dict(dict.fromkeys(summarize.REQUIRED_OPERATIONS, 'PASS'), read='FAIL'))
+        stopped = self.run_summary(self.good(roots=dict(record()['roots'], network=unread)))[1]
+        self.assertIn('; second refresh not confirmed', stopped)
+        self.assertNotIn('; second refresh unchanged', stopped)
         self.assertIn('| teardown | n/a | PASS |', text)
         self.assertIn('tfstate: S3 Control gap', text)
         self.assertEqual(summarize.SCOPES, {'all': set(rehearse.ALL), **{name: {name} for name in rehearse.SCENARIOS}})

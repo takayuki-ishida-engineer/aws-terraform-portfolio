@@ -184,8 +184,11 @@ def render(record, host, problems, rows, env):
     out += ['', '### Observations', '']
     for row in rows:
         if row['gate'] == 'refresh-convergence' and row.get('drift'):
+            # The harness records the operation read as PASS only after the second refresh.
+            second = ((roots.get(row.get('root', '')) or {}).get('operations') or {}).get('read') == 'PASS'
             out.append('- Refresh (' + text(row.get('root', '')) + '): reviewed computed-field convergence on ' +
-                       text(', '.join(d['address'] for d in row.get('drift', []))) + '; second refresh unchanged')
+                       text(', '.join(d['address'] for d in row.get('drift', []))) +
+                       ('; second refresh unchanged' if second else '; second refresh not confirmed'))
         if row['gate'] == 'sg-default-egress-probe':
             out.append('- Security group probe: provider-form revoke (ports 0) ' + text(row.get('revoke_provider_form_ports_0')) +
                        ', revoke without ports ' + text(row.get('revoke_without_ports')) + '; interface endpoint API probe ' +

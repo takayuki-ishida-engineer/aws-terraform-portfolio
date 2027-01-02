@@ -178,7 +178,9 @@ turns it into one entry with one `roots[]` item per rehearsed root:
 
 - **Scope.** The rehearsed roots must equal the harness's `ALL` (or the dispatched root), read from git at the
   tested SHA. Every other DEV root is listed out of scope. Its reason is the `known_gaps` text where the harness
-  reports one.
+  reports one. The scenario `network-full` is recorded as the root `network` and is never PASS, because it is not
+  pinned. Only a record whose own failure is in the operation `setup` may have no root: the run then ended before
+  the first one and the entry is BLOCKED.
 - **Inventory and operations.** Each root's addresses come from `SCENARIOS[<root>]['expected']`, and its
   required operations from `OPERATIONS`, with `teardown_plan` and `teardown` added for a root that has a
   teardown switch (`api`). Both are evaluated from literals, never by running the harness. The root records its
@@ -190,8 +192,9 @@ turns it into one entry with one `roots[]` item per rehearsed root:
 - **PASS.** PASS needs every root in the pinned scenario with every required operation, controls 9 to 13, the
   pinned inventory, plan count, API counts, required IDs and resource cleanup PASS, plus the run-level controls,
   material, process and host cleanup.
-- **Failures.** A measured root failure keeps the harness status: FAIL, BLOCKED or PARTIAL-SKIP. Missing evidence
-  makes the entry INSUFFICIENT_EVIDENCE.
+- **Failures.** A measured root failure keeps the harness status: FAIL, BLOCKED or PARTIAL-SKIP. A root that did not
+  start because of it is NOT_TESTED. Missing evidence makes the entry INSUFFICIENT_EVIDENCE. So does a log that ends
+  without the `summary-record`, and the entry then names the operations that have a row.
 
 `test_harvest.py` checks that the current `scripts/emulator-rehearsal/rehearse.py` is pinned with matching
 inventories and operation lists. Changing the harness therefore requires reviewing and pinning the new version

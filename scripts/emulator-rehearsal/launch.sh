@@ -25,7 +25,11 @@ case "$SCENARIO" in all|network|network-full|tfstate|api) ;; *) echo '{"gate":"s
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] && git -C "$REPO" merge-base --is-ancestor "$SHA" origin/main \
   || { echo '{"gate":"tested-sha-on-main","status":"BLOCKED"}'; exit 1; }
 
-rm -rf "$T" /opt/step2-work /opt/step2-evidence
+PYTHON=$(command -v python3) || { echo '{"gate":"python3","status":"BLOCKED"}'; exit 1; }
+# Nothing is deleted here: these directories may hold the evidence of an earlier run (README, Local run).
+for used in "$T" /opt/step2-work /opt/step2-evidence; do
+  if [ -e "$used" ] || [ -L "$used" ]; then echo '{"gate":"step2-directories-in-use","status":"BLOCKED"}'; exit 1; fi
+done
 mkdir -p "$T/bin" "$T/harness" "$T/source" /opt/step2-work /opt/step2-evidence
 cp -a "$BASE/tools/emulator" "$T/emulator"
 ln -s "$T/emulator/opt/aws-emulator/bin/aws-emulator" "$T/bin/aws-emulator"
@@ -51,12 +55,14 @@ unshare --net --mount --fork --propagation private -- bash -c '
   /usr/sbin/ip link set lo up
   exec setpriv --reuid=1000 --regid=1000 --clear-groups --no-new-privs --inh-caps=-all --bounding-set=-all -- \
     env -i PATH=/usr/bin:/bin HOME=/opt/step2-work/home LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
-    /usr/local/bin/python3 -I /opt/step2-tools/harness/rehearse.py'
+    "$1" -I /opt/step2-tools/harness/rehearse.py' rehearse "$PYTHON"
 code=$?
-set -e
-# Host-side receipts: the namespace and its tmpfs are gone; nothing private remains.
-mountpoint -q /opt/step2-work && echo '{"gate":"host-tmpfs-unmounted","status":"FAIL"}' || echo '{"gate":"host-tmpfs-unmounted","status":"PASS"}'
-[ -z "$(ls -A /opt/step2-work)" ] && echo '{"gate":"host-work-empty","status":"PASS"}' || echo '{"gate":"host-work-empty","status":"FAIL"}'
-pgrep -f aws-emulator >/dev/null && echo '{"gate":"host-no-emulator-process","status":"FAIL"}' || echo '{"gate":"host-no-emulator-process","status":"PASS"}'
-mkdir -p "$BASE/evidence"; cp /opt/step2-evidence/*.json "$BASE/evidence/" 2>/dev/null || true
-exit $code
+# Host-side receipts: the namespace and its tmpfs are gone; nothing private remains. Each FAIL also fails the run.
+receipt() {
+  if [ "$2" = 0 ]; then echo "{\"gate\":\"$1\",\"status\":\"PASS\"}"; else echo "{\"gate\":\"$1\",\"status\":\"FAIL\"}"; [ "$code" != 0 ] || code=1; fi
+}
+! mountpoint -q /opt/step2-work; receipt host-tmpfs-unmounted $?
+left=$(ls -A /opt/step2-work) && [ -z "$left" ]; receipt host-work-empty $?
+pgrep -f aws-emulator >/dev/null; [ $? = 1 ]; receipt host-no-emulator-process $?
+mkdir -p "$BASE/evidence" && cp /opt/step2-evidence/*.json "$BASE/evidence/"; receipt host-evidence-copied $?
+exit "$code"
