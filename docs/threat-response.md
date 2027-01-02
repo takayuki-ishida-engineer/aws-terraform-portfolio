@@ -35,7 +35,7 @@ or a failure here does not weaken them.
 | One strong signal, also an attack sequence that AWS has already combined | People decide about a prepared operation. The second contact is told after 15 minutes without an answer, again and again. Silence never starts an action |
 | Strong evidence of two independent logs, or AWS itself reports an exposed key | Containment within the limits of section 3 |
 | The logs agree, but not inside the same hour | People decide |
-| A signal that first arrives after its window, for example out of a dead letter queue | People are told. Nothing is prepared and nothing is contained |
+| A signal that first arrives after its window, for example out of a dead letter queue | People are told, also when a weak trace inside the window exists. Nothing is prepared and nothing is contained |
 | Pod, function, bucket, database user, root user, person | People act with section 6 |
 
 ## 3. Limits of the automation
@@ -46,14 +46,16 @@ A containment runs without a person only when **every** check is true. A fact th
   record end all operations, also approved ones.
 - The action is one of three: switch off one long-term access key, deny the sessions of one instance, isolate one instance.
   Revoking all sessions of a role is always a decision of people, because other workloads may use the role.
-- The instance and its scaling group carry the tag `response = isolate`. The role has a project permissions boundary.
+- The instance and its scaling group carry the tag `response = isolate`. The role has a project permissions boundary. Without
+  a bounded role a person may still approve the isolation of the instance, and the operation names it.
 - At least two healthy instances stay in service. No Terraform apply runs. The target is no Kubernetes node, no Karpenter
   node and no instance with a start and stop schedule, because these systems would replace or restart it.
 - At most three incidents per hour are contained without a person.
 
 The approval names one operation digest, is valid for 300 seconds (never more than 900) and is used once. The issuing and
 the executing function have different roles, and neither can write the records of the other. An expired approval is not
-extended: the decision function looks at all facts again, once. After a second expiry a person decides.
+extended: the decision function looks at all facts again, once. After a second expiry a person decides, also about later
+signals of the same incident.
 
 **The same checks run again right before the effect.** The world can change between a decision and its effect, so the
 executing function
@@ -107,7 +109,8 @@ the texts from exported records. It calls no AWS API. Every reference is a ticke
 **Approval.** Read the operation, the evidence and the service impact. Write the approval record
 `APPROVER#<own user ID>` / `OP#<operation>`, then send `{"operation": "...", "approver": "<own user ID>"}` to the action
 queue. An approval covers only the impacts that the operation names. With fewer healthy instances than it shows, or with a
-target that is not marked, protected or changed, the operation is refused also with an approval.
+target that is not marked, protected or changed, the operation is refused also with an approval. After fewer healthy
+instances the decision side prepares a new operation with the present number, and it needs an approval of its own.
 
 **Notes** are records in the partition `CHANGE`. The next watch, within five minutes, brings them to the decision side.
 
@@ -167,7 +170,10 @@ A conditional incident note cannot authorize a restart. A mock call count does n
    shows the effect. It never permits normal work.
 2. Bring it into a known state: finish the containment by hand or take the own change back.
 3. Remove the lock `TARGET#...` of this operation. Remove its hold only when nothing of the containment is left.
-4. Write the note `settled` with `unchanged` or `done`. The incident then goes on. It cannot be closed while a hold is left.
+4. Write the note `settled` with `unchanged` or `done`. The incident then goes on. It cannot be closed or dismissed while a
+   hold is left, and the watch function reports it every day until then.
+5. For a release after `done`, give the exported note to the helper: `respond.py recovery ... --settled settled.json`. The
+   record of the run stays as it is.
 
 ## 6. Steps for people
 
@@ -224,8 +230,8 @@ lead to a containment, and the approval ends after its own seconds in every queu
 | Rule to intake queue and to the people topic | Up to 24 hours, 185 attempts, then the rules dead letter queue | One signal has one identity | Alarms on `FailedInvocations`, on the dead letter queue and on `InvocationsFailedToBeSentToDlq` |
 | Rule in us-east-1 to the home bus | Defaults of EventBridge, no dead letter queue | The same event matches the home rule once more | The watch function reads `FailedInvocations` there. Look the calls up in CloudTrail |
 | Intake queue to the decision function | Four days, five receives, then the intake dead letter queue | Same fingerprint, no second notice | Alarms on age, dead letter queue, function errors and `EventNotProcessed` |
-| Action queue to the executing function | 900 seconds, two receives, then the actions dead letter queue | The used approval and the run refuse it | Alarms on age, dead letter queue and `OperationFailed`; the watch function reports a run without an end after 15 minutes |
-| Notice to people | The incident stays marked until a topic took the notice | A repeated notice names itself | `NotificationFailed`, second topic, reminder every 15 minutes or every day |
+| Action queue to the executing function | 900 seconds, two receives, then the actions dead letter queue | The used approval and the run refuse it | Alarms on age, dead letter queue and `OperationFailed`; the watch function reports a run without an end after 15 minutes, and an automatic operation that has no run although its approval and message have ended. Nothing starts it later: look at the queues and the target, and act with section 6 |
+| Notice to people | Every topic is tried by itself. The incident stays marked until all its topics took the notice | A repeated notice names itself | `NotificationFailed`, second topic, reminder every 15 minutes or every day |
 
 A dead letter queue keeps a message for at most 14 days from its first arrival. Remove the cause, then send the messages
 back with a message move task. That is safe for every path: an old signal goes to people, an approval that expired starts

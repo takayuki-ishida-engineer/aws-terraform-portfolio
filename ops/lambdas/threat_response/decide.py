@@ -18,7 +18,7 @@ RANK = {form.WEAK: 0, form.MEDIUM: 1, form.HIGH: 2, form.CONFIRMED: 3}
 SHARED = {"revoke_role_sessions"}  # every session of a role: people decide
 MODES = {"enforce", "observe", "stopped"}
 # What the approval of a person can cover. Every other reason stops the operation, also with an approval.
-ACCEPTABLE = {"automation_not_enforced", "action_needs_a_person", "key_belongs_to_a_known_process", "service_would_stop"}
+ACCEPTABLE = {"automation_not_enforced", "action_needs_a_person", "key_belongs_to_a_known_process", "service_would_stop", "instance_role_not_bounded"}
 WORKLOAD_CATEGORIES = {"execution", "backdoor", "cryptocurrency", "trojan", "impact", "privilegeescalation", "defenseevasion", "defenseimpairment"}
 
 
@@ -117,6 +117,8 @@ def blockers(action, facts, control, policy):
     if action == "isolate_instance":
         need("single_interface", True, "several_network_interfaces")
         need("separable", True, "scaling_group_not_separable")
+        if facts.get("role_bounded") is not True:  # also an instance without a role: no automation, but a person may still isolate it
+            found.append("instance_role_not_bounded")
     if release:
         need("still_contained", True, "target_changed")
         need("restore_is_safe", True, "restore_state_not_safe")
@@ -127,7 +129,7 @@ def open_reasons(plan, facts, control, policy):
     """What stands against an approved operation at this moment. An empty list is the only way to an effect.
 
     A machine approval covers no reason. The approval of a person covers only the impacts that the operation names, and
-    not a larger one: fewer healthy instances than the person has seen stop it.
+    not a larger one: fewer healthy instances than the person has seen always stop it.
     """
     if control.get("mode") not in MODES:
         return ["control_record_missing"]
@@ -138,7 +140,7 @@ def open_reasons(plan, facts, control, policy):
         return found
     accepted = {"automation_not_enforced", "action_needs_a_person"} | (set(plan["parameters"].get("accepted", [])) & ACCEPTABLE)
     left = [reason for reason in found if reason not in accepted]
-    if "service_would_stop" in accepted and facts.get("healthy_peers", 0) < plan["parameters"].get("healthy_peers", 0):
+    if facts.get("healthy_peers", 0) < plan["parameters"].get("healthy_peers", 0):
         left.append("service_impact_grew")
     return sorted(left)
 
@@ -165,11 +167,11 @@ def decide(key, rows, facts, control, changes, policy, now, since=None):
     top = max((RANK[strength] for strength in groups.values()), default=-1)
     result = {"key": key, "outcome": RECORD, "actions": [], "reasons": [], "groups": groups, "evidence": sorted(row["id"] for row in rest),
               "decided_at": now.isoformat(), "policy": policy["version"]}
+    late = [row for row in rows if row["category"] != "sample" and RANK[row["strength"]] >= RANK[form.MEDIUM] and outside_window(row, policy)
+            and not approved_change(row, changes)]
+    if late and not strong:  # a weak trace inside the window does not hide it
+        return dict(result, outcome=NOTIFY, reasons=["signal_outside_its_window"], evidence=sorted(row["id"] for row in late))
     if not rest:
-        late = [row for row in rows if row["category"] != "sample" and RANK[row["strength"]] >= RANK[form.MEDIUM] and outside_window(row, policy)
-                and not approved_change(row, changes)]
-        if late:
-            return dict(result, outcome=NOTIFY, reasons=["signal_outside_its_window"], evidence=sorted(row["id"] for row in late))
         result["reasons"] = ["approved_change"] if fresh else ["no_signal_in_the_window"]
         return result
     if not strong:

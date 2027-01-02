@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 import contain
 import decide
@@ -182,11 +183,12 @@ class ResponseTests(unittest.TestCase):
         self.look()
         self.settle()
 
-    def state(self, action, end_state=None, **changes):
+    def state(self, action, end_state=None, settled=None, **changes):
         """The recovery statement of a person about one containment, made with the helper. `changes` spoil it afterwards."""
         plan = self.plan(action, "machine")
         wanted = {"security_groups": [CLEAN], "termination_protection": False, "in_service": True} if action == "isolate_instance" else {}
-        records = respond.recovery(plan, self.state_of(plan), AUTHOR, {**STATEMENT, "restore": wanted if end_state is None else end_state}, self.time)["items"]
+        records = respond.recovery(plan, self.state_of(plan), AUTHOR, {**STATEMENT, "restore": wanted if end_state is None else end_state}, self.time,
+                                   settled)["items"]
         statement = {**json.loads(records[0]["doc"]["S"]), **changes}
         records[0]["doc"]["S"] = json.dumps(statement)
         records[1]["doc"]["S"] = json.dumps({**json.loads(records[1]["doc"]["S"]), "statement_sha256": signals.digest(statement)})
@@ -291,6 +293,7 @@ class ResponseTests(unittest.TestCase):
             "kubernetes_or_karpenter_would_replace_it": lambda: w.instances[INSTANCE]["tags"].update({"karpenter.sh/nodepool": "default"}),
             "a_schedule_would_change_it": lambda: self.config.update(scheduled_instances=[INSTANCE]),
             "scaling_group_not_separable": lambda: w.groups[GROUP].update(suspended=["Launch"]),
+            "instance_role_not_bounded": lambda: w.roles[ROLE].update(boundary=None),
             "target_not_found": lambda: w.instances[INSTANCE].update(state="terminated"),
         }
 
@@ -472,6 +475,16 @@ class ResponseTests(unittest.TestCase):
         result = self.unchanged(act)
         self.assertEqual((result["outcome"], result["reasons"]), (decide.NOTIFY, ["signal_outside_its_window"]))
         self.assertEqual((self.plans(), self.world.queues["actions"], bool(self.world.notes)), ([], [], True))
+        # A weak trace inside the window does not hide the late signal, whatever arrives first.
+        late, weak = stolen_session(), strange_process(updated=self.time, score=2)
+        for first, second in ((late, weak), (weak, late)):
+            with self.subTest(first["id"]):
+                self.setUp()
+                self.time = START + timedelta(hours=5)
+                self.signal(first)
+                result = self.signal(second)[0]
+                self.assertEqual((result["outcome"], result["reasons"]), (decide.NOTIFY, ["signal_outside_its_window"]))
+                self.assertEqual((self.plans(), len([note for note in self.world.notes if "incident" in note[2]])), ([], 1))
 
     def test_the_evidence_of_a_waiting_incident_stays(self):
         self.signal(stolen_session())
@@ -491,6 +504,29 @@ class ResponseTests(unittest.TestCase):
         self.time += timedelta(hours=2)
         self.look()
         self.assertEqual(sum("incident" in note[2] for note in self.world.notes), notes)
+
+    def test_a_dismissed_incident_with_a_hold_stays_open(self):
+        """A person settles the isolation as unchanged and dismisses the incident, but forgets the hold."""
+        self.world.fail["stuck"] = "x"
+        self.signal(strange_process())
+        self.approve(self.plan("isolate_instance", "human"))
+        self.settle()
+        plan, hold, incident = self.plan("isolate_instance", "human"), INSTANCE + "/isolate_instance", self.incident()["id"]
+        self.assertEqual((self.incident()["status"], self.holds()), ("RECONCILE", {hold: plan["id"]}))
+        self.time += timedelta(hours=2)
+        del self.world.items["TARGET#" + INSTANCE, "LOCK"]
+        self.note("s-1", {"kind": "settled", "operation": plan["id"], "result": "unchanged", "reference": "INC-1"})
+        self.note("d-1", {"kind": "dismissed", "incident": incident, "reference": "INC-1"})
+        self.assertEqual((self.incident()["status"], self.incident()["notice"]["reasons"]), ("NOTIFIED", ["hold_without_a_containment"]))
+        self.look()
+        self.assertTrue([key for key in self.world.items if key[0] == "OPEN"])  # the watch does not forget it
+        self.time += timedelta(hours=25)
+        self.look()
+        self.assertIn("still_open_since", self.world.notes[-1][2])
+        del self.world.items["HOLD", hold]
+        self.look()
+        self.settle()
+        self.assertEqual(self.incident()["status"], "DISMISSED")
 
     def test_missing_facts_block_the_automation(self):
         self.world.fail["ec2:DescribeInstances"] = "UnauthorizedOperation"
@@ -544,9 +580,31 @@ class ResponseTests(unittest.TestCase):
         self.world.groups[GROUP]["members"] = {INSTANCE: "InService", PEERS[0]: "InService"}
         self.blocked("service_would_stop")
 
+    def test_scaling_group_that_was_not_approved_before(self):
+        """The mark of the group is needed for every action on its instance, also for the sessions."""
+        self.world.groups[GROUP]["tags"].pop("response")
+        result = self.unchanged(lambda: self.signal(stolen_session()))[0]
+        self.assertEqual([row["name"] for row in result["actions"]], ["deny_instance_session"])
+        self.assertIn("target_not_pre_approved", result["reasons"])
+        self.assertEqual((self.plans(), self.incident()["status"]), ([], "AWAITING_PEOPLE"))
+
     def test_role_without_boundary(self):
         self.world.roles[ROLE]["boundary"] = None
         self.blocked("role_without_boundary")
+
+    def test_isolation_without_a_bounded_role_needs_a_person(self):
+        for name, boundary, profile in (("role without a boundary", None, "web"), ("no role", fake.BOUNDARY, "")):
+            with self.subTest(name):
+                self.setUp()
+                self.world.roles[ROLE]["boundary"], self.world.instances[INSTANCE]["profile"] = boundary, profile
+                self.signal(strange_process())
+                result = self.unchanged(lambda: self.signal(finding("UnauthorizedAccess:EC2/MaliciousIPCaller.Custom", 8, {"instanceDetails": {
+                    "instanceId": INSTANCE}}, "gd-8")))[0]
+                self.assertIn("instance_role_not_bounded", result["reasons"])
+                self.assertEqual(self.settle(), [])
+                plan = self.plan("isolate_instance", "human")
+                self.assertEqual(plan["parameters"]["accepted"], ["instance_role_not_bounded"])
+                self.assertEqual(self.approve(plan)["status"], "APPLIED")  # the approval names it, so a person may isolate the instance
 
     def test_observing_leaves_every_action_to_people(self):
         self.person("CONTROL", "automation", {"mode": "observe"})
@@ -580,6 +638,11 @@ class ResponseTests(unittest.TestCase):
             self.assertEqual(self.incident()["notice"]["approval"], expected)
         self.assertEqual(self.world.queues["actions"], [])
         self.assertEqual(self.incident()["notice"]["reasons"], ["automatic_attempts_used_up"])
+        later = exposed_key()
+        later["detail"].update(eventArn="arn:health:2")
+        later["time"] = self.time.isoformat()
+        self.assertEqual(self.unchanged(lambda: self.signal(later))[0]["outcome"], decide.CONTAIN)  # fresh proof, but no new attempts
+        self.assertEqual((self.world.queues["actions"], self.incident()["notice"]["approval"]), ([], "human"))
 
     def test_an_old_message_starts_no_new_round(self):
         self.signal(exposed_key())
@@ -626,6 +689,23 @@ class ResponseTests(unittest.TestCase):
             with self.subTest(str(wrong)[:40]), self.assertRaises(signals.Refused):
                 respond.approval(**values)
         self.assertEqual((respond.held(self.holds(), [INSTANCE]), respond.held(self.holds(), PEERS)), ([INSTANCE + "/deny_instance_session"], []))
+
+    def test_an_approval_covers_no_larger_impact(self):
+        """Enough healthy instances are left, but fewer than the person has seen. A new operation shows the present number."""
+        for action, body in (("deny_instance_session", stolen_session()), ("isolate_instance", strange_process())):
+            with self.subTest(action):
+                self.setUp()
+                members = self.world.groups[GROUP]["members"]
+                members["i-0123456789abcdef3"] = "InService"
+                self.signal(body)
+                plan = self.plan(action, "human")
+                self.assertEqual((plan["parameters"]["accepted"], plan["parameters"]["healthy_peers"]), ([], 3))
+                del members["i-0123456789abcdef3"]
+                self.assertEqual(self.unchanged(lambda plan=plan: self.approve(plan))["reason"], "service_impact_grew")
+                self.assertEqual(self.settle(), [])
+                later = [row for row in self.plans() if row["action"] == action][-1]
+                self.assertEqual((later["requires"], later["parameters"]["healthy_peers"]), ("human", 2))
+                self.assertEqual(self.approve(later)["status"], "APPLIED")
 
     def test_changed_operation_or_policy_is_refused(self):
         self.signal(stolen_session())
@@ -677,6 +757,28 @@ class ResponseTests(unittest.TestCase):
         run = self.state_of(self.plan("isolate_instance", "machine"))
         self.assertEqual((run["steps"][-1]["step"], run["steps"][-1]["state"]), ("flush_firewall_flows", "started"))
         self.assertIn(INSTANCE + "/isolate_instance", self.holds())
+        # A person ends the flows by hand and settles the run as done. The release then follows its regular path.
+        plan = self.plan("isolate_instance", "machine")
+        settled = {"kind": "settled", "operation": plan["id"], "result": "done", "reference": "INC-1"}
+        for wrong in (None, {**settled, "result": "unchanged"}, {**settled, "operation": "op-other"}, {**settled, "reference": ""}):
+            with self.subTest(str(wrong)), self.assertRaisesRegex(signals.Refused, "reconcile_first"):
+                self.state("isolate_instance", settled=wrong)
+        del self.world.fail["network-firewall:StartFlowFlush"], self.world.items["TARGET#" + INSTANCE, "LOCK"]
+        self.note("s-1", settled)
+        self.state("isolate_instance", settled=settled)
+        self.assertEqual(self.approve(self.plan("release_instance", "human"))["status"], "APPLIED")
+        self.assertEqual((self.state_of(plan)["status"], self.world.instances[INSTANCE]["groups"]), ("RECONCILE", [CLEAN]))  # the run is not rewritten
+
+    def test_a_settled_run_without_an_end_can_be_released(self):
+        self.attack()
+        self.settle()
+        plan = self.plan("isolate_instance", "machine")
+        run = {name: value for name, value in self.state_of(plan).items() if name not in ("finished_at", "after")}
+        settled = {"kind": "settled", "operation": plan["id"], "result": "done", "reference": "INC-1"}
+        wanted = {"security_groups": [CLEAN], "termination_protection": False, "in_service": True}
+        with self.assertRaisesRegex(signals.Refused, "reconcile_first"):
+            respond.recovery(plan, dict(run, status="EXECUTING"), AUTHOR, {**STATEMENT, "restore": wanted}, self.time)
+        self.assertEqual(len(respond.recovery(plan, dict(run, status="EXECUTING"), AUTHOR, {**STATEMENT, "restore": wanted}, self.time, settled)["items"]), 2)
 
     def test_a_flush_without_a_good_end_is_no_containment(self):
         for state in ("IN_PROGRESS", "FAILED", "COMPLETED_WITH_ERRORS"):
@@ -702,6 +804,19 @@ class ResponseTests(unittest.TestCase):
         notes = len(self.world.notes)
         self.look()
         self.assertEqual(len(self.world.notes), notes)
+
+    def test_one_topic_out_of_order_does_not_silence_the_other(self):
+        for broken, heard in ((fake.TOPICS[0], "escalation"), (fake.TOPICS[1], "security")):
+            with self.subTest(heard):
+                self.setUp()
+                self.world.fail[broken] = "InternalError"
+                self.signal(stolen_session())
+                self.assertEqual(([note[0] for note in self.world.notes], self.world.metrics), ([heard], ["NotificationFailed"]))
+                self.assertTrue(self.incident()["notice_open"])  # the watch repeats it to both
+                del self.world.fail[broken]
+                self.look()
+                self.assertIn("repeated_notice", self.world.notes[-1][2])
+                self.assertFalse(self.incident()["notice_open"])
 
     # --- recovery that must not happen -----------------------------------------------------------------------------
     def test_an_incomplete_statement_prepares_no_release(self):
@@ -983,6 +1098,38 @@ class ResponseTests(unittest.TestCase):
         self.look()
         self.assertIn("OperationUnfinished", self.world.metrics)
         self.assertEqual(self.world.notes[-1][2]["unfinished_operation"], plan["id"])
+
+    def test_an_operation_that_never_started_is_reported(self):
+        """The incident is stored, but the approval or its message is lost. Nothing starts later by itself, and people hear about it."""
+        for name, place in (("approval", operations), ("send", runtime)):
+            with self.subTest(name):
+                self.setUp()
+                with mock.patch.object(place, name, side_effect=fake.AwsError("InternalError")), self.assertRaises(fake.AwsError):
+                    self.signal(exposed_key())
+                plan = self.plan("disable_access_key", "machine")
+                self.assertEqual((self.incident()["status"], self.document("OPEN", self.incident()["place"])["since"]), ("CONTAINING", START.isoformat()))
+                self.look()
+                self.assertIn("repeated_notice", self.world.notes[-1][2])
+                self.signal(exposed_key())  # delivered again: the same fingerprint issues no second approval
+                self.time += timedelta(minutes=17)
+                self.unchanged(self.look)
+                self.assertEqual((self.world.notes[-1][0], self.world.notes[-1][2]["operation_not_started"]), ("escalation", plan["id"]))
+                self.assertIn("OperationUnfinished", self.world.metrics)
+                self.assertEqual(self.world.queues["actions"], [])
+
+    def test_a_mark_that_is_written_anew_is_not_removed(self):
+        """The watch reads a settled incident while another event opens it again."""
+        self.signal(api("CreateUser"))
+        place = self.incident()["place"]
+        text, version = self.side("watch")[2].read("OPEN", place)
+        self.signal(api("DeleteTrail", source="cloudtrail", uid="ct-9"))
+        self.assertEqual(self.side("watch")[2].remove("OPEN", place, text, version), False)
+        self.assertIsNotNone(self.document("OPEN", place))
+        _, _, table = self.side("decide")
+        incident, version = table.get(place, "STATE")
+        mark = self.document("OPEN", place)
+        self.assertFalse(table.save_open(place, dict(incident, status="OTHER"), version - 1, {"since": "x"}))  # both or neither
+        self.assertEqual((self.document(place, "STATE"), self.document("OPEN", place)), (incident, mark))
 
     # --- roles and limits ------------------------------------------------------------------------------------------
     def test_the_sides_cannot_do_each_others_work(self):

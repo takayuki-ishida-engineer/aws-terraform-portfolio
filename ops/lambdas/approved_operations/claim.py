@@ -159,7 +159,7 @@ def record_rows(clients, config, request, base, moment):
     lock, held = read(clients, config["lock_table"], "LEASE#" + old["lease"])
     need(lock is not None and lock["fence"] == old["answer"]["fence"], "lock_changed")
     state = "VERIFIED" if given["outcome"] == "SUCCEEDED" else "FAILED"
-    return [put(table, incident, key, {**old, "state": state, "settled_by": request["id"], "evidence_sha256": given["evidence_sha256"]}, version),
+    return [put(table, incident, key, {**old, "state": state, "settled_by": request["id"], "settled_at": iso(moment), "evidence_sha256": given["evidence_sha256"]}, version),
             event(config, old["answer"], state, moment, settled_by=request["id"]),
             put(config["lock_table"], "LEASE#" + old["lease"], None, {**lock, "held": False}, held)]
 

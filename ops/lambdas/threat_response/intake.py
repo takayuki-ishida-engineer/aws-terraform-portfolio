@@ -172,10 +172,11 @@ def standing(incident, done, records, holds=()):
     containments = [name for name in done if name not in operations.CONTAINED_BY]
     if any(state["status"] in operations.UNSETTLED for state in done.values()):
         return "RECONCILE"
+    held = operations.held(incident, holds)  # also the hold of a run that a person has settled as unchanged
     if not containments:
-        return "DISMISSED" if incident["id"] in operations.dismissed_by_people(records) else "NOTIFIED"
-    held = [name for name in containments if name in operations.RELEASES and (operations.RELEASES[name] not in done or done[name]["operation"] in holds)]
-    if not held and incident["id"] in operations.recovered_by_people(records):
+        return "DISMISSED" if not held and incident["id"] in operations.dismissed_by_people(records) else "NOTIFIED"
+    released = all(operations.RELEASES[name] in done for name in containments if name in operations.RELEASES)
+    if released and not held and incident["id"] in operations.recovered_by_people(records):
         return "RELEASED"
     if any(name in operations.CONTAINED_BY for name in done):
         return "RECOVERING"
@@ -195,22 +196,24 @@ def review(clients, config, table, key, now, retry=False):
     since = None if incident["status"] in {"OPEN", "NOTIFIED", *operations.CLOSED} else decide.moment(incident["opened_at"]) - timedelta(seconds=config["policy"]["window_seconds"])
     result = decide.decide(key, rows, known, control, changes, config["policy"], now, since)
     holds = operations.holding(table)
-    state = standing(incident, done, records, holds)
-    if incident["status"] in operations.CLOSED or (result["outcome"] == decide.RECORD and not done and state != "DISMISSED"):
+    state, held = standing(incident, done, records, holds), operations.held(incident, holds)
+    if incident["status"] in operations.CLOSED or (result["outcome"] == decide.RECORD and not done and not held and state != "DISMISSED"):
         return result
 
     noted = operations.notes_about(incident, records, holds)
     step = next((action for action in result["actions"] if action["name"] not in done), None)
     if state in STATES_WITHOUT_STEP:
         step, result = None, dict(result, outcome=decide.NOTIFY, reasons=[STATES_WITHOUT_STEP[state]])
+    elif held and not done:  # a person settled the run as unchanged, but its hold is still there
+        step, result = None, dict(result, outcome=decide.NOTIFY, reasons=["hold_without_a_containment"])
     if incident["status"] in WAITING and step is None and state == "NOTIFIED":
         return result  # a weaker later signal never ends the wait for people
     if step and step["approval"] == "machine" and not within_limit(table, config, incident["id"], now):
         step = dict(step, approval="human", reasons=["hourly_limit_reached"])
     if step and retry:
         incident["round"] += 1
-        if step["approval"] == "machine" and incident["round"] > config["policy"]["rounds"]:
-            step = dict(step, approval="human", reasons=["automatic_attempts_used_up"])
+    if step and step["approval"] == "machine" and incident["round"] > config["policy"]["rounds"]:  # a later signal gives no new attempts
+        step = dict(step, approval="human", reasons=["automatic_attempts_used_up"])
     releases, missing = offer_releases(table, config, incident, done, records)
     fingerprint = signals.digest([result["outcome"], result["evidence"], step, {name: [row["status"], row["confirmed"]] for name, row in done.items()},
                                   incident["round"], noted, releases, missing])
@@ -240,11 +243,10 @@ def review(clients, config, table, key, now, retry=False):
               "operation": plan and plan["id"], "releases_for_people": releases, "release_waits_for": missing, "unproven": unproven,
               "answer_by": incident["answer_by"], "runbook": "docs/threat-response.md"}
     incident["notice"] = notice
-    # The incident is stored first. If the notice or the message then fails, the watch function finds it open and repeats it.
-    saved = table.replace(place, "STATE", incident, version) if version else table.create(place, "STATE", incident)
-    if not saved:
+    # The incident and its mark for the watch are stored first, together. If the notice, the approval or the message then fails, the watch
+    # function finds it open: it repeats the notice and reports an operation that never started.
+    if not table.save_open(place, incident, version, {"since": incident["opened_at"], "last": fingerprint}):
         raise RuntimeError("incident_changed")  # another event of the same subject was faster; the queue delivers this one again
-    table.save("OPEN", place, lambda old: {"since": incident["opened_at"]} if old is None else None)
     if plan and plan["requires"] == "machine":
         given = operations.approval(plan, ISSUER, now, config["policy"]["approval_seconds"], "policy " + config["policy"]["version"])
         if table.create("APPROVAL#" + plan["id"], "MACHINE", given):

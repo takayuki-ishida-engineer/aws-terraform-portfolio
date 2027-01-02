@@ -334,8 +334,11 @@ class OperationTests(Case):
         self.a.fail.clear()
         self.refused(self.ask(name="op-00000002"), "target_locked")
         settle = self.ask("RECONCILE", "op-00000001", {"attempt": "1", "outcome": "NOT_APPLIED", "evidence_sha256": "a" * 64}, name="op-00000003")
+        unclear = self.doc("ops-operations", "INC#INC-1", "EXEC#op-00000001#1")
+        self.time += timedelta(seconds=60)
         self.assertEqual(self.go(settle, "run-2")[0], "Verified")
-        self.assertEqual(self.state(), "FAILED")
+        settled = self.doc("ops-operations", "INC#INC-1", "EXEC#op-00000001#1")
+        self.assertEqual((settled["state"], settled["finished_at"], settled["settled_at"]), ("FAILED", unclear["finished_at"], claim.iso(self.time)))
         self.assertFalse(self.held("RB-14/" + FUNCTION))
         self.assertEqual(self.go(self.ask(name="op-00000004"), "run-3")[0], "Verified")
 
@@ -725,10 +728,14 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(iam_policy.decide(POLICIES["exposure-closure"], "ec2:RevokeSecurityGroupIngress", group), "allow")
 
     def test_key_retirement_refuses_every_doubt(self):
-        clean = {"key_arn": "arn", "read_at": claim.iso(START), "last_use": claim.iso(START - timedelta(days=120)), "aliases": [], "dependencies": dict.fromkeys(key_retirement.DEPENDENCIES, 0)}
+        clean = {"key_arn": arn("kms", "key/00000000-0000-4000-8000-000000000001"), "read_at": claim.iso(START), "last_use": claim.iso(START - timedelta(days=120)), "aliases": [], "dependencies": dict.fromkeys(key_retirement.DEPENDENCIES, 0)}
         self.assertEqual(key_retirement.verdict(clean, START), {"retire": True, "reasons": []})
         for change, reason in (({"recovery_points": 1}, "in_use:recovery_points:1"), ({"waiting_messages": 3}, "in_use:waiting_messages:3"), ({"databases": None}, "unknown:databases")):
             self.assertEqual(key_retirement.verdict({**clean, "dependencies": {**clean["dependencies"], **change}}, START), {"retire": False, "reasons": [reason]})
+        for change, reason in (({"key_arn": None}, "unknown:key_arn"), ({"key_arn": "arn"}, "unknown:key_arn"), ({"key_arn": arn("kms", "alias/project-prod")}, "unknown:key_arn"),
+                               ({"aliases": None}, "unknown:aliases"), ({"aliases": {}}, "unknown:aliases"), ({"aliases": ["alias/project-prod"]}, "alias_present")):
+            with self.subTest(change=str(change)):
+                self.assertEqual(key_retirement.verdict({**clean, **change}, START), {"retire": False, "reasons": [reason]})
         self.assertFalse(key_retirement.verdict({**clean, "last_use": None}, START)["retire"])
         self.assertFalse(key_retirement.verdict({**clean, "read_at": claim.iso(START - timedelta(days=2))}, START)["retire"])
 

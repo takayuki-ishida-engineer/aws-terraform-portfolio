@@ -27,19 +27,29 @@ def plain(item):
     return {**(json.loads(row["doc"]) if "doc" in row else row), "PK": row["PK"], "SK": row.get("SK", "")}
 
 
-def build(kind, end, findings, operations, requests, images):
+def approved_now(row, moment):
+    """An approval counts only while it is valid. After its seconds the operation needs a new one."""
+    start = utc(row.get("issued_at"))
+    return start is not None and type(row.get("seconds")) is int and start <= moment < start + timedelta(seconds=row["seconds"])
+
+
+def ended(row):
+    """End of an operation. People settle an unclear result later, and only then the repair is known."""
+    return utc(row.get("settled_at") or row.get("finished_at"))
+
+
+def build(kind, end, findings, operations, requests, images, moment):
     start = end - timedelta(days=DAYS[kind])
 
-    def inside(text):
-        value = utc(text)
+    def inside(value):
         return value is not None and start <= value < end
-    fresh = [row for row in findings if inside(row.get("recorded_at"))]
+    fresh = [row for row in findings if inside(utc(row.get("recorded_at")))]
     runs = [row for row in operations if row["SK"].startswith("EXEC#")]
     used = {row["SK"].split("#")[1] for row in runs}
     waiting = [row for row in requests if row["SK"].startswith("REQUEST#") and row["SK"].split("#")[1] not in used]
-    approved = {row["SK"].split("#")[1] for row in requests if row["SK"].startswith("OP#")}
+    approved = {row["SK"].split("#")[1] for row in requests if row["SK"].startswith("OP#") and approved_now(row, moment)}
     started = {row["PK"].removeprefix("FINDING#")[:24]: utc(row.get("occurred_at")) for row in findings}
-    repaired = [row for row in runs if row["state"] == "VERIFIED" and inside(row.get("finished_at"))]
+    repaired = [row for row in runs if row["state"] == "VERIFIED" and inside(ended(row))]
     counts = {}
     for row in fresh:
         counts[row.get("reason", "UNKNOWN")] = counts.get(row.get("reason", "UNKNOWN"), 0) + 1
@@ -50,7 +60,7 @@ def build(kind, end, findings, operations, requests, images):
                              for row in waiting), key=lambda row: (row["requested_at"], row["operation"])),
         "open_operations": sorted(({"operation": row["SK"].split("#")[1], "state": row["state"], "claimed_at": row["answer"]["claimed_at"]} for row in runs if row["state"] in WAITING), key=lambda row: (row["claimed_at"], row["operation"])),
         "time_to_detect": spread([(utc(row.get("occurred_at")), utc(row.get("recorded_at"))) for row in fresh]),
-        "time_to_repair": spread([(started.get(row["PK"].removeprefix("INC#")[:24]), utc(row.get("finished_at"))) for row in repaired]),
+        "time_to_repair": spread([(started.get(row["PK"].removeprefix("INC#")[:24]), ended(row)) for row in repaired]),
         "images_to_rebuild": sorted(row["digest"] + " " + row["vulnerability"] for row in images if row["state"] == "REBUILD"),
     }
 
@@ -75,7 +85,7 @@ def run(clients, config, event, moment):
         return "ALREADY_SENT"
     tables = {name: [plain(item) for item in everything(clients["dynamodb"], config[name + "_table"])] for name in ("findings", "operations", "request")}
     images = [row for row in map(plain, everything(clients["dynamodb"], config["analysis_table"])) if row["PK"] == "ANALYSIS#image-impact"]
-    report = build(kind, end, tables["findings"], tables["operations"], tables["request"], images)
+    report = build(kind, end, tables["findings"], tables["operations"], tables["request"], images, moment)
     if not records.put(definition, report["window_start"], {**report, "sent": False}, version):
         raise RuntimeError("REPORT_WRITTEN_MEANWHILE")
     clients["sns"].publish(TopicArn=config["topic"], Subject=f"Operations report {kind}", Message=message(report))

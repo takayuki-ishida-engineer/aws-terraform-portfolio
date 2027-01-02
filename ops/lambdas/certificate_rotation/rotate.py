@@ -193,13 +193,20 @@ def switch(clients, config, operation, moment):
     return expected({"parameter": target["certificate_arn"], "parameter_version": version}, [last["new"], last["old"]], [])
 
 
+def unused(detail):
+    """ACM must say that no resource uses the certificate. An answer without this list is no such statement."""
+    return detail is not None and detail.get("InUseBy") == []
+
+
 def retire(clients, config, operation, moment):
     section, given = operation["target"], operation["parameters"]
     region, abandon = config["sections"][section]["region"], given["step"] == "abandon"
     if given["step"] == "orphan":
         claim.claimed(clients, config, operation, moment)
         found = [row for row in strangers(clients, config, section, read_chain(clients, config, section)) if row["certificate_arn"].endswith("/" + given["certificate"])]
-        chain.need(len(found) == 1 and not describe(clients, region, found[0]["certificate_arn"]).get("InUseBy"), "not_an_unused_orphan")
+        chain.need(len(found) == 1 and unused(describe(clients, region, found[0]["certificate_arn"])), "not_an_unused_orphan")
+        reference = clients["ssm"].get_parameter(Name=config["sections"][section]["parameter_name"])["Parameter"]["Value"]
+        chain.need(reference != found[0]["certificate_arn"], "certificate_in_use")  # somebody wrote it without a receipt
         clients["acm:" + region].delete_certificate(CertificateArn=found[0]["certificate_arn"])
         store(clients, config, f"certificates/orphans/{operation['operation']}.json", {**found[0], "section": section, "deleted_at": claim.iso(moment)})
         return expected(observe(clients, config, section, moment), [], found)
@@ -208,7 +215,7 @@ def retire(clients, config, operation, moment):
     chain.need(target is not None and seen["parameter"] != target["certificate_arn"], "certificate_in_use")
     detail = describe(clients, region, target["certificate_arn"])
     if detail is not None:
-        chain.need(not detail.get("InUseBy"), "certificate_in_use")
+        chain.need(unused(detail), "certificate_in_use")
         clients["acm:" + region].delete_certificate(CertificateArn=target["certificate_arn"])
     write(clients, config, chain.successor(rows, "ABANDONED" if abandon else "RETIRED", **common))
     return expected(seen, [], [target])

@@ -77,7 +77,9 @@ class Dynamo(Fake):
         return row["PK"]["S"], row["SK"]["S"]
 
     def _check(self, held, condition, values):
-        if condition == "attribute_not_exists(PK)":
+        if condition is None:
+            fits = True
+        elif condition == "attribute_not_exists(PK)":
             fits = held is None
         elif condition in ("#v = :v", "#v = :v AND #d = :d"):
             fits = held is not None and held["version"] == values[":v"] and held["doc"] == values.get(":d", held["doc"])
@@ -101,7 +103,7 @@ class Dynamo(Fake):
         codes = []
         for _, part, place in rows:
             try:
-                self._check(self.world.items.get(self._key(place)), part["ConditionExpression"], part.get("ExpressionAttributeValues", {}))
+                self._check(self.world.items.get(self._key(place)), part.get("ConditionExpression"), part.get("ExpressionAttributeValues", {}))
                 codes.append("None")
             except AwsError:
                 codes.append("ConditionalCheckFailed")
@@ -151,6 +153,8 @@ class Queue(Fake):
 
 class Topic(Fake):
     def publish(self, TopicArn, Subject, Message):
+        if TopicArn in self.world.fail:  # only this topic is out of order
+            raise AwsError(self.world.fail[TopicArn])
         self.call("sns:Publish", TopicArn)
         self.world.notes.append((TopicArn.rsplit("-", 1)[-1], Subject, json.loads(Message)))
 

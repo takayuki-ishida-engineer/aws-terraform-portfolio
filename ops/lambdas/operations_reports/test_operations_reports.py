@@ -113,6 +113,17 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(self.run_it(), "COMPLETE")
         self.assertEqual(self.table.doc("api-errors", "2027-01-04T09:00:00Z")["attempt"], 2)
 
+    def test_two_failures_end_the_attempts_of_a_window(self):
+        for statuses in (("Failed",), ("Cancelled",)):
+            with self.assertRaisesRegex(RuntimeError, "QUERY_(FAILED|CANCELLED)"):
+                self.run_it(statuses)
+        kept = self.table.doc("api-errors", "2027-01-04T09:00:00Z")
+        with self.assertRaisesRegex(RuntimeError, "QUERY_ATTEMPTS_USED_UP"):
+            self.run_it()
+        self.assertEqual((self.logs.calls, self.table.doc("api-errors", "2027-01-04T09:00:00Z"), kept["attempt"]), ([], kept, 2))
+        self.event = {**self.event, "scheduled_at": "2027-01-04T11:00:30Z"}
+        self.assertEqual(self.run_it(moment=NOW + timedelta(hours=1)), "COMPLETE")  # the next window has its own attempts
+
     def test_two_starts_at_once(self):
         records.Records(self.table, "ops-analysis").put("api-errors", "2027-01-04T09:00:00Z", {"state": "RUNNING", "started_at": records.iso(NOW)}, 0)
         self.assertEqual(self.run_it(), "IN_PROGRESS")
@@ -142,7 +153,7 @@ def document(pk, sk, **facts):
 
 class ReportTests(unittest.TestCase):
     def build(self, findings=(), operations=(), requests=(), images=(), kind="daily"):
-        return report.build(kind, datetime(2027, 1, 4, tzinfo=timezone.utc), *([report.plain(item) for item in rows] for rows in (findings, operations, requests, images)))
+        return report.build(kind, datetime(2027, 1, 4, tzinfo=timezone.utc), *([report.plain(item) for item in rows] for rows in (findings, operations, requests, images)), NOW)
 
     def test_missing_times_are_unknown_not_zero(self):
         result = self.build([finding("a" * 64), finding("b" * 64, occurred=None), finding("c" * 64, occurred="2027-01-03T09:00:00Z")])
@@ -159,13 +170,23 @@ class ReportTests(unittest.TestCase):
         result = self.build([finding("a" * 64)], [done, failed, other, unclear])
         self.assertEqual((result["time_to_repair"]["known"], result["time_to_repair"]["unknown"], result["time_to_repair"]["median_seconds"]), (1, 1, 7200.0))
         self.assertEqual([entry["operation"] for entry in result["open_operations"]], ["op-00000004"])
+        # An unclear result that people settled: the repair ends with their check, not when the result became unclear.
+        settled = document(incident, "EXEC#op-00000005#1", state="VERIFIED", finished_at="2027-01-02T10:00:00Z", settled_at="2027-01-03T12:00:00Z", answer=answer)
+        self.assertEqual(self.build([finding("a" * 64)], [settled])["time_to_repair"]["median_seconds"], 14400.0)
+        later = document(incident, "EXEC#op-00000005#1", state="VERIFIED", finished_at="2027-01-03T10:00:00Z", settled_at="2027-01-04T12:00:00Z", answer=answer)
+        self.assertEqual(self.build([finding("a" * 64)], [later])["time_to_repair"]["known"], 0)  # it belongs to the next window
 
     def test_open_decisions(self):
         def request(name):
             return document("APPROVER#AROAX:a", "REQUEST#" + name, runbook="RB-07", requested_at="2027-01-03T09:00:00Z")
+        def approval(name, **facts):
+            return document("APPROVER#AROAX:b", "OP#" + name, **{"issued_at": records.iso(NOW - timedelta(seconds=299)), "seconds": 300, **facts})
         used = document("INC#x", "EXEC#op-00000001#1", state="FAILED", answer={"claimed_at": "2027-01-03T09:00:00Z"})
-        result = self.build(operations=[used], requests=[request("op-00000001"), request("op-00000002"), request("op-00000003"), document("APPROVER#AROAX:b", "OP#op-00000003")])
+        result = self.build(operations=[used], requests=[request("op-00000001"), request("op-00000002"), request("op-00000003"), approval("op-00000003")])
         self.assertEqual([(entry["operation"], entry["state"]) for entry in result["decisions"]], [("op-00000002", "WAITS_FOR_APPROVAL"), ("op-00000003", "APPROVED_NOT_STARTED")])
+        for wrong in ({"issued_at": records.iso(NOW - timedelta(seconds=300))}, {"issued_at": records.iso(NOW + timedelta(seconds=1))}, {"issued_at": None}, {"seconds": "300"}):
+            with self.subTest(wrong=str(wrong)):  # an approval that ended, or that cannot be read, starts nothing
+                self.assertEqual(self.build(requests=[request("op-00000003"), approval("op-00000003", **wrong)])["decisions"][0]["state"], "WAITS_FOR_APPROVAL")
 
     def test_one_report_per_window(self):
         table, topic = Table(), Service()

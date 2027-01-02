@@ -116,7 +116,8 @@ def run(clients, config, table, message, clock=runtime.now):
         given = permitted(clients, config, table, plan, message, clock, held=held if release else None)
     except Refused as error:
         used = table.get("USED#" + name, "APPROVAL")[0] is not None
-        if str(error) == "approval_expired" and plan["requires"] == "machine" and not used:
+        expired = str(error) == "approval_expired" and plan["requires"] == "machine"
+        if (expired or "service_impact_grew" in str(error).split(",")) and not used:  # people get a new operation with the present number
             reconsider(clients, config, plan)
         return refuse(clients, config, name, "approval_already_used" if used else str(error))
 

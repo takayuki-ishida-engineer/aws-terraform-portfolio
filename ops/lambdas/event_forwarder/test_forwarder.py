@@ -276,8 +276,14 @@ class Table:
             hook(self.items[key])
 
 
+TOPIC = "arn:aws:sns:ca-central-1:111111111111:demo-dev-sns-alerts"
+SENT_AT = "2026-12-01T00:02:00.000Z"
+
+
 def record(message, message_id="m1"):
-    return {"Records": [{"messageId": message_id, "body": json.dumps({"Message": json.dumps(message)})}]}
+    """SNS notification inside an SQS message."""
+    return {"Records": [{"messageId": message_id, "body": json.dumps({
+        "Type": "Notification", "TopicArn": TOPIC, "Timestamp": SENT_AT, "Message": message if isinstance(message, str) else json.dumps(message)})}]}
 
 
 def raw_record(body, message_id):
@@ -368,17 +374,36 @@ class ForwarderTest(Boundaries):
         self.assertEqual((opener.requests, table.puts), ([], []))
         # The generic route turns a non-JSON SNS string into a warning by explicit design.
         # This is not a claim that every unknown source is refused.
-        self.assertEqual(forwarder.normalize("plain text", "dev"), [{
-            "schema_version": 1, "source": "sns", "title": "plain text", "description": "", "severity": "warning",
-            "status": "open", "resource": "", "environment": "dev", "occurred_at": "",
-            "dedupe_key": hashlib.sha256(b"plain text").hexdigest(), "labels": {}}])
+        plain = {"schema_version": 1, "source": TOPIC, "title": "plain text", "description": "", "severity": "warning",
+                 "status": "open", "resource": "", "environment": "dev", "occurred_at": SENT_AT,
+                 "dedupe_key": hashlib.sha256(b"plain text").hexdigest(), "labels": {}}
+        self.assertEqual(forwarder.normalize("plain text", "dev", TOPIC, SENT_AT), [plain])
+        opener = Opener(status=200)
+        result = forwarder.handler(record("plain text"), None, self.config, Table(), opener, generic_secrets())
+        self.assertEqual((result, json.loads(opener.requests[0]["body"])), ({"batchItemFailures": []}, plain))
+
+    # EVT-01d: the time of occurrence is required in every shape; nothing is claimed or sent without it.
+    def test_event_without_a_time_is_refused(self):
+        first, second = copy.deepcopy(AM["alerts"][0]), dict(AM["alerts"][0], fingerprint="f2")
+        del second["startsAt"]
+        for name, message in {"alarm": {k: v for k, v in ALARM.items() if k != "StateChangeTime"}, "alarm_empty": dict(ALARM, StateChangeTime=""),
+                              "one_of_two_alerts": {"alerts": [first, second]}, "normalized": {"normalized": dict(EVENT_OPEN, occurred_at=None)}}.items():
+            with self.subTest(name):
+                with self.assertRaisesRegex(forwarder.Permanent, "event without a time"):
+                    forwarder.normalize(message, "dev", TOPIC, SENT_AT)
+                opener, table = Opener(status=200), Table()
+                result = forwarder.handler(record(message), None, self.config, table, opener, generic_secrets())
+                self.assertEqual(result, {"batchItemFailures": [{"itemIdentifier": "m1"}]})
+                self.assertEqual((opener.requests, table.puts), ([], []))
+        with self.assertRaisesRegex(forwarder.Permanent, "event without a time"):
+            forwarder.normalize("plain text", "dev", TOPIC)
 
     # EVT-01c: the version of an event that another publisher has already normalised.
     def test_version_of_a_normalised_event(self):
         bare = {key: value for key, value in EVENT_OPEN.items() if key != "schema_version"}
         for name, event in {"version_1": EVENT_OPEN, "no_version_is_the_form_before_version_1": bare}.items():
             with self.subTest(name):
-                self.assertEqual(forwarder.normalize({"normalized": event}, "dev"), [EVENT_OPEN])
+                self.assertEqual(forwarder.normalize({"normalized": event}, "dev", TOPIC), [dict(EVENT_OPEN, source=TOPIC)])
         for wrong in (0, 2, -1, "1", 1.0, True, None, [], {}):
             with self.subTest(version=wrong), self.assertRaisesRegex(forwarder.Permanent, "unsupported event version"):
                 forwarder.normalize({"normalized": {**bare, "schema_version": wrong}}, "dev")
@@ -389,6 +414,20 @@ class ForwarderTest(Boundaries):
         self.assertEqual(result, {"batchItemFailures": [{"itemIdentifier": "m1"}]})
         self.assertEqual((opener.requests, table.puts), ([], []))
 
+    # EVT-01d: the source of a normalised event is its topic or queue, never its own text.
+    def test_source_of_a_normalised_event_is_its_transport(self):
+        opener = Opener(status=200)
+        forwarder.handler(record({"normalized": EVENT_OPEN}), None, self.config, Table(), opener, generic_secrets())
+        self.assertEqual(json.loads(opener.requests[0]["body"])["source"], TOPIC)
+        raw = {"messageId": "m1", "eventSourceARN": QUEUE_ARN, "body": json.dumps({"normalized": EVENT_OPEN, "TopicArn": TOPIC})}
+        opener = Opener(status=200)  # raw delivery has no notification around it, so a TopicArn in the text proves nothing
+        forwarder.handler({"Records": [raw]}, None, self.config, Table(), opener, generic_secrets())
+        self.assertEqual(json.loads(opener.requests[0]["body"])["source"], QUEUE_ARN)
+        del raw["eventSourceARN"]
+        opener, table = Opener(status=200), Table()
+        result = forwarder.handler({"Records": [raw]}, None, self.config, table, opener, generic_secrets())
+        self.assertEqual((result, opener.requests, table.puts), ({"batchItemFailures": [{"itemIdentifier": "m1"}]}, [], []))
+
     # EVT-01b: generic field mapping of an Alertmanager notification.
     def test_mapping_and_alertmanager_shape(self):
         config = forwarder.load_config({**ENV, "MAPPING_JSON": json.dumps({
@@ -396,7 +435,7 @@ class ForwarderTest(Boundaries):
             "static": {"class": "EVENT"}})})
         opener = Opener(status=200)
         message = {"alerts": [{"status": "firing", "labels": {"alertname": "PodCrash", "severity": "critical"},
-                               "fingerprint": "abc"}]}
+                               "fingerprint": "abc", "startsAt": "2026-12-01T00:01:00Z"}]}
         result = forwarder.handler(record(message), None, config, Table(), opener, generic_secrets())
         self.assertEqual(result, {"batchItemFailures": []})
         self.assertEqual(len(opener.requests), 1)
@@ -408,12 +447,29 @@ class ForwarderTest(Boundaries):
         resolved = copy.deepcopy(AM)
         resolved["alerts"][0]["status"] = "resolved"
         self.assertEqual(forwarder.normalize(resolved, "dev"), [dict(AM_EVENT, severity="ok", status="closed")])
-        # Observed truncation (100 alerts, 30 labels). This is not completeness.
         many = {"alerts": [dict(AM["alerts"][0], fingerprint="f%d" % i) for i in range(101)]}
-        self.assertEqual(len(forwarder.normalize(many, "dev")), 100)
+        self.assertEqual(len(forwarder.normalize(many, "dev")), 101)
+        # Observed truncation (30 labels). This is not completeness.
         wide = copy.deepcopy(AM)
         wide["alerts"][0]["labels"] = {"l%02d" % i: "v" for i in range(31)}
         self.assertEqual(len(forwarder.normalize(wide, "dev")[0]["labels"]), 30)
+
+    # EVT-01e: no alert of a large message is lost. One run sends at most 100 new ones, the next receive sends the rest.
+    def test_large_message_is_delivered_over_several_receives(self):
+        for settings, secrets, status in ((ENV, generic_secrets, 200), (PD_ENV, pd_secrets, 202)):
+            with self.subTest(mode=settings.get("DELIVERY_MODE", "generic")):
+                config, table, sent = forwarder.load_config(settings), Table(), []
+                message = {"alerts": [dict(AM["alerts"][0], fingerprint="f%d" % i) for i in range(250)]}
+                for new, failures in ((100, [{"itemIdentifier": "m1"}]), (100, [{"itemIdentifier": "m1"}]), (50, [])):
+                    opener = Opener(status=status)
+                    result = forwarder.handler(record(message), None, config, table, opener, secrets())
+                    self.assertEqual((result, len(opener.requests)), ({"batchItemFailures": failures}, new))
+                    sent += [request["body"] for request in opener.requests]
+                self.assertEqual((len(set(sent)), {row["disposition"] for row in table.items.values()}), (250, {"SENT"}))
+                self.assertIn("RetryLater", self.metrics())
+        exact = {"alerts": message["alerts"][:100]}
+        result = forwarder.handler(record(exact), None, self.config, Table(), Opener(status=200), generic_secrets())
+        self.assertEqual(result, {"batchItemFailures": []})
 
     # EVT-01b: an unknown mapping field is permanent; no claim and no POST.
     def test_unknown_mapping_field_is_permanent(self):

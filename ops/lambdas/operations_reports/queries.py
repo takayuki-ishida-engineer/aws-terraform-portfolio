@@ -2,6 +2,7 @@
 
 The window comes from the scheduled time, not from the clock, so a repeated start works on the same window and finds the
 record of the first one. A query that failed, timed out or was cancelled is recorded as FAILED. It is never an empty result.
+After two attempts nothing starts the query of this window again (docs/monitoring.md, stop conditions).
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -13,6 +14,7 @@ import time
 from records import Clients, Records, iso, note, utc
 
 CLIENTS = Clients()
+ATTEMPTS = 2
 ENDED = {"Complete": True, "Failed": False, "Cancelled": False, "Timeout": False, "Unknown": False}
 
 
@@ -72,6 +74,9 @@ def run(clients, config, event, moment, sleep=time.sleep, clock=time.monotonic):
         return "IN_PROGRESS"
     document = known if known and known["state"] == "COMPLETE" else None
     if document is None:
+        if (known or {}).get("attempt", 0) >= ATTEMPTS:
+            note("log-query", "FAILED", f"{name}/{key}", reason="attempts_used_up")
+            raise RuntimeError("QUERY_ATTEMPTS_USED_UP")  # an error like the failures before it, never a result
         document = {"state": "RUNNING", "definition": name, "window_start": key, "window_end": iso(end), "started_at": iso(moment), "attempt": (known or {}).get("attempt", 0) + 1}
         if not records.put(name, key, document, version):
             return "IN_PROGRESS"
