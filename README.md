@@ -1,197 +1,86 @@
-# AWS Terraform and Kubernetes Portfolio
+# AWS Terraform & Kubernetes Portfolio
 
 ## Project Overview
 
-An AWS cloud and platform engineering portfolio focused on reusable Terraform,
-private AWS networking, security-by-design, Kubernetes configuration and
-credential-free CI. It demonstrates infrastructure architecture, explicit
-ownership boundaries, defensive input validation, and automated regression checks.
+How do you decide whether an infrastructure change is ready to merge when you cannot deploy it to AWS? This portfolio follows a change from a Terraform input through its dependencies, offline checks and review evidence. It also shows where those checks stop.
 
-The integrated source baseline is [PR #128](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/pull/128),
-merged as [`87b4a6c`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/87b4a6c2a986ebcf27c221e5df2390d2b4e0aba1)
-on 2026-12-04, with successful FULL-mode PR Safety CI on the same tested tree.
-The repository contains **20 DEV Roots, 50 module directories, 27 designed
-functional units and 7 GitHub Actions workflows**. These counts describe the
-source and design inventory, not the number of deployable services.
+**[Architecture diagram](docs/architecture/README.md#read-the-symbols) · [PROD architecture](docs/production.md) · [STG and DEV guide](docs/environment-guide.md) · [Design tables](docs/architecture/README.md) · [Known limitations](docs/known-limitations.md)**
 
 ### Implementation scope
 
-| Scope | Roots | Evidence boundary |
-| --- | --- | --- |
-| Core source (7) | `tfstate`, `network`, `platform`, `api`, `serverless-api`, `registry`, `developer-access` | Existing infrastructure source and offline verification; some capabilities remain partial. |
-| Closed Draft (13) | `kms`, `access`, `security-baseline`, `network-protection`, `edge`, `database`, `observability`, `ops-automation`, `backup`, `data-streaming`, `data-warehouse`, `platform-addons`, `ec2-service` | Typed contracts, disabled root configurations, scoped synthetic fixtures and refusal checks. Some resource paths require further source changes before activation. |
+The reference is [PR #148](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/pull/148), adopted as [`418f5407`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351). The [PROD directory](infra/services/prod/ca-central-1/) contains **26 Terraform roots** in Canada Central. The [DEV directory](infra/services/dev/ca-central-1/) retains 20 roots. These counts describe source directories. They do not measure deployed capacity or operational readiness.
 
-This is a production-oriented reference architecture, **not a production-ready
-or live-tested AWS platform**. No real AWS/EKS deployment has been performed for
-this baseline. The limited release scope preserves the wider target design
-without claiming complete implementation of all designed functions. Final
-limited-release acceptance is a separate Owner decision after documentation
-reconciliation and protected merge.
-
-[Historical release scope and inventory](docs/mvp-release-scope.md) ·
-[Verification evidence](docs/mvp-release-evidence.md) ·
-[Architecture v2](docs/architecture-v2.md)
+**This is a personal engineering project.** It has no verified live AWS or EKS deployment. Some configurations are inactive, depend on external inputs or exist as design alternatives. The [review summary](docs/known-limitations.md) groups 227 outstanding correction items by area. Do not deploy this snapshot as supplied.
 
 ## Architecture
 
-The three scenarios illustrate separate design and verification boundaries.
-Solid arrows show relationships declared in source. Dashed arrows identify
-partial implementation or future design. A line does not represent measured
-network traffic.
+The design separates the route a request takes from the controls that configure it. For example, a web ACL applies to a distribution, while an ingress controller maintains target registration. Neither forwards the application request.
 
 ```mermaid
-flowchart TB
-    subgraph Foundation["AWS Foundation · Terraform source"]
-        VPC["VPC and private subnets"] --> EKS["Private EKS and managed nodes"]
-        VPC --> NLB["Internal Network Load Balancer"]
-        IAM["Scoped IAM"] --> EKS
-        State["State bootstrap"]
-        Registry["Private ECR registry"]
-        Access["DEV developer access"]
-    end
-    subgraph APIs["API and Serverless · two independent Roots"]
-        Cognito["Cognito User Pool"] --> REST["Regional REST core and authorizer"]
-        REST -.-> Integration["Partial REST methods and private integration"]
-        HTTP["HTTP API with IAM authorization"] --> Lambda["Lambda"]
-        HTTP --> Logs["CloudWatch Logs"]
-        Lambda --> Logs
-    end
-    subgraph Operations["Kubernetes and Operations · offline"]
-        Helm["Pinned Helm and Istio configuration"] --> Render["Offline render and validation"]
-        Policy["RBAC and NetworkPolicy declarations"] --> Render
-        Render --> Plan["Offline plan and stage checks"]
-        Plan --> Fake["Fake-only operation and receipt tests"]
-        Runbook["DEV runbook"]
-    end
-    Roadmap["Closed Draft: RDS / Aurora design and fixtures"]
-
-    classDef source fill:#e8f5e9,stroke:#2e6b3f,color:#18251b
-    classDef partial fill:#fff1cc,stroke:#9a6000,color:#302000
-    classDef design fill:#edf1f7,stroke:#52647b,stroke-dasharray:5 3,color:#202b3a
-    class VPC,EKS,NLB,IAM,State,Registry,Access,Cognito,HTTP,Lambda,Logs,Helm,Render,Plan,Fake,Runbook source
-    class REST,Policy partial
-    class Integration,Roadmap design
+flowchart TD
+    Client --> CF[CloudFront]
+    CF --> REST[Regional REST API]
+    REST --> Link[VPC Link V2]
+    Link --> LB[Internal NLB]
+    LB --> Gateway[Gateway pods]
+    Gateway --> App[Application pods]
+    Client --> HTTP[HTTP API]
+    HTTP --> Function[Lambda]
 ```
 
-**Green** indicates source implemented for the shown scope. **Amber** indicates
-a partial capability. The REST Root has a core and authorizer, and Kubernetes
-policies have declarations and offline checks. **Dashed grey** indicates design
-or future work. There is no deployed end-to-end path between these scenarios.
-[Ownership and verification boundaries](docs/mvp-release-scope.md#scenario-boundaries)
+*Target request paths, simplified.* The REST route depends on private integration and certificate behavior that remain unverified. The HTTP API and Lambda follow an independent path. [Follow a request](docs/production.md#follow-a-request-through-the-target-design) or explore the [relationship matrix](docs/architecture/relationships.md).
 
-## Technical Stack
+## Engineering highlights
 
-| Layer | In this repository |
-| --- | --- |
-| Infrastructure | Terraform 1.17.0 workflow pin, AWS Provider 6.72.0 DEV locks, VPC, EKS, IAM, API Gateway, Cognito, Lambda, S3, ECR and CloudWatch Logs |
-| Kubernetes | Helm and Istio, AWS Load Balancer Controller, TargetGroupBinding, RBAC and NetworkPolicy. Versions and hashes are in the [dependency lock](kubernetes/dependencies.lock.json) |
-| Verification | Terraform Native mock plans, Python validators, render and schema checks, negative and mutation cases, and credential-free GitHub Actions |
+| Question | Follow the source | Design trade-off |
+|---|---|---|
+| When can EKS consume a network? | [VPC root](infra/services/prod/ca-central-1/network/main.tf) → [dependency catalog](infra/catalog/dependencies.json) → [platform](infra/services/prod/ca-central-1/platform/main.tf) | Splitting base networking from protected routes makes readiness explicit. Consumers must check more than a VPC ID. |
+| Who can reconcile a workload? | [Argo CD delivery](infra/modules/argocd_delivery/main.tf) and [Flux alternative](kubernetes/gitops/flux/kustomizations.template.yaml) | Managed integration depends on admission controls. Flux makes the service account and ordering visible in templates. Each object needs one owner. |
+| What can a green build establish? | [PR workflow](.github/workflows/pr-safety-ci.yml) and [evidence ledger](docs/evidence/emulator-runs/index.md) | Targeted checks reduce repeated work. A reviewer still needs the tested revision, selection mode and scope. |
+| Who authorizes containment? | [Threat response](docs/threat-response.md) and [security baseline](infra/services/prod/ca-central-1/security-baseline/threat-response.tf) | Separating investigation from execution limits automated action. Live response and recovery remain unproven. |
 
-## Engineering Highlights
+## Technical stack
 
-- **AI-assisted infrastructure changes.** A Python guard stopped a legitimate
-  evidence update. [See how the rule was narrowed](docs/AI_Assisted_Platform_Engineering.md)
-  while preserving human approval, regression checks and the original run records.
-- **Reusable infrastructure with explicit owners.** DEV Roots own provider,
-  account and State configuration. Child Modules own resource behavior and
-  validation. Terraform owns static load-balancer resources. The controller
-  design owns dynamic target registration.
-- **Security contracts in source.** Private endpoints and scoped IAM constrain
-  access. Terraform manages Secrets Manager metadata. Secret values stay
-  outside Terraform. Runtime source declares default-deny policies, restricted
-  admission and separate Gateway and service-mesh TLS controls.
-- **Operational checks with traceable evidence.** Offline plan, status, and
-  Fake-only apply and destroy tests exercise preconditions, failure paths and
-  receipts. The [runbook](docs/dev-runbook.md) distinguishes offline operations
-  from future operator procedures that require separate approval.
+Terraform defines AWS resources and integration contracts. Kubernetes manifests and GitOps templates describe workload delivery. Python and Terraform checks run through GitHub Actions. The [technology matrix](docs/architecture/technology.md) identifies alternative and complementary components across 22 capabilities. A listed option does not imply an active integration.
 
-## Repository Structure
+## Repository structure
 
-| Path | Contents |
-| --- | --- |
-| [`infra/modules/`](infra/modules/) | Core and Closed Draft Terraform child modules |
-| [`infra/services/dev/ca-central-1/`](infra/services/dev/ca-central-1/) | Seven Core and thirteen Closed Draft DEV Roots |
-| [`kubernetes/`](kubernetes/) | Runtime configuration, dependency locks and render tests |
-| [`dashboards/`](dashboards/) | Reviewed-source Grafana dashboard candidates |
-| [`data/dags/`](data/dags/) | A3 DAG source and offline deployment package checks |
-| [`scripts/`](scripts/) and [`tests/`](tests/) | Offline validators, operational tooling, CI policy and expected test counts |
-| [`.github/workflows/`](.github/workflows/) | PR Safety CI, Terraform offline CI, integration workflows and three Emulator workflows |
-| [`docs/`](docs/) | Architecture, verification records, runbooks and remaining decisions |
+| Directory | Start here |
+|---|---|
+| [infra](infra/) | Environment roots, shared modules, stacks and dependency catalogs |
+| [kubernetes](kubernetes/) | Workload configuration, GitOps alternatives and image references |
+| [scripts/ci](scripts/ci/) | Offline checks, scope selection and evidence controls |
+| [docs](docs/) | Technical guides, decision records and historical evidence |
 
 ## Selected offline checks
 
-- Render the C3 AppProject and manual-sync Application with
-  `python3 scripts/platform-bootstrap/render_workloads.py --help`. The renderer
-  requires an exact Git Commit, repository, source path, cluster and namespace.
-- Run the A3 DAG and package tests with
-  `PYTHONPATH=data/dags:scripts/ci python3 -m unittest test_warehouse_dbt`.
-  The package builder uses the existing interface binder. Discovery requires
-  a separately supplied scope and active generation pin. The MWAA DAG bucket
-  is supplied by its external owner. The offline handoff binds the publication
-  plan, exact versioned objects, IAM roles and bucket protections. The owner
-  merges the policy statements through its existing state. The receipt
-  includes the applied policy, approval reference and validity window,
-  bucket protections, the full DAG-prefix listing, and the startup and
-  requirements objects. Each object includes its version ID and SHA-256.
-  Supply the receipt as
-  `external_owner_receipt_json` and its separately reviewed digest as
-  `approved_external_owner_receipt_sha256`. The handoff currently requires
-  versioning, AES256, BucketOwnerEnforced, public access blocks and TLS.
-  AWS delivery, MWAA and EKS execution remain unverified. Stage 4 is blocked.
+The [CI guide](scripts/ci/README.md) describes the check entry points. The [emulator ledger](docs/evidence/emulator-runs/index.md) lists individual attempts. Contract checks inspect the workflow and its boundaries. A resource lifecycle needs separate evidence for creation, update and deletion.
 
-## Verification Results
+## Verification results
 
-The integrated source baseline has 162 registered fragments and 283 unique
-registered verification IDs (27 catalog contracts and 256 individual test IDs),
-bound to 85 pinned test sources (23 Python files and 62 Terraform fixtures).
-These inventory counts are not a count of real AWS tests or independently
-verified Witness requirements. See the [registered inventory](scripts/ci/main_fu_draft_inventory.json).
+| Evidence for PR #148 | Recorded result | Boundary |
+|---|---|---|
+| [PR Safety CI](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/52430047193) | Passed in FULL mode | Configured checks on the candidate tree |
+| [Emulator offline contracts](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/52430047195) | Passed | Contract checks on the PR |
+| [Post-merge offline contracts](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/52433847389) | Passed | Push to main, without a new FULL or lifecycle run |
 
-| Evidence | Verified scope |
-| --- | --- |
-| [PR Safety CI 47427685490](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47427685490) | SUCCESS, attempt 1, FULL mode; tested tree `107729a67799aba5440c30c6dfe13ed71ba8af34` matches the integrated source tree. |
-| [AWS Emulator offline contracts 47427685487](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47427685487) | SUCCESS; offline contracts on the integrated candidate. |
-| [Post-merge Emulator rehearsal 47434977967](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47434977967) | SUCCESS; push on `87b4a6c`, limited Emulator scope only. |
-| [Post-merge offline contracts 47434978022](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/47434978022) | SUCCESS; push on `87b4a6c`, offline contracts only. |
-| [Terraform offline CI, run 43347607972](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/43347607972), attempt 1, [`be79be6`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/be79be6a64a6ef2e78f76e920afb335c59bbd49d) | Historical success: 781 Terraform Native tests, 153 Python toolkit tests and eight pinned Helm renders across two configurations. Counts apply to that commit. |
-| [Step 2 Emulator rehearsal, run 44988721098](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/44988721098), attempt 1, [`a3cf9bc`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/a3cf9bcf4de277656c9664bb1a8bf91b57ee6b24) | Lifecycle and cleanup passed for 16 network resources without interface endpoints and seven API resources in the official AWS Emulator. |
-| [Offline Contracts, run 45910291601](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/actions/runs/45910291601), attempt 1, [`1a5e3d4`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/commit/1a5e3d41da208407caaf8ac9a4702c3458367a18) | Static, negative, mutation and evidence-ledger checks passed on the release source baseline. The run did not exercise a resource lifecycle. |
+The [assessment summary](docs/production.md#ci-and-release-evidence) distinguishes ten rerun checks from 55 carried-forward results. Historical [DEV emulator exercises](docs/step2-emulator-rehearsals.md) apply to the versions they tested. They do not establish a complete lifecycle on this revision.
 
-The [historical evidence record](docs/mvp-release-evidence.md) lists earlier exact
-commits, tested scope and limits, including Step 1 acceptance and the separately
-accepted single-VPC demonstration. The [sanitized Emulator ledger](docs/evidence/emulator-runs/index.md)
-retains run/attempt records beyond the lifetime of GitHub logs. Historical counts
-apply only to their recorded revisions. Current completion and verification
-boundaries are described in [repository guidance](AGENTS.md) and the
-[verification policy](docs/portfolio-verification-policy.md).
+## My role and use of AI
+
+I set scope, choose design constraints, assess risk and decide what to merge. I perform the squash merge. AI tools helped draft changes and instructions, implement authorized edits, run scoped checks and review changes separately from the author. I do not claim personal authorship of every implementation.
+
+Some intermediate Phase 03 changes proceeded without independent AI review under a limited waiver. For PR #148, a separate AI reviewer found no remaining mandatory changes in the final scoped review. That result does not cover later findings or constitute third-party human approval. [See a concrete case](docs/AI_Assisted_Platform_Engineering.md) where a guard rejected a legitimate evidence update.
 
 <a id="current-limitations"></a>
 
-## Limitations and Roadmap
+## Limitations and roadmap
 
-- Real AWS/EKS deployment, effective IAM, controller registration, Kubernetes
-  packet enforcement, Cognito sign-in, REST invocation and end-to-end mTLS are
-  unverified. `network-full` and `tfstate` have documented Emulator compatibility
-  blockers. Kubernetes operations evidence covers the Fake-only engines.
-- Closed Draft roots require null configurations. Some modules only accept fixed
-  synthetic fixtures; some declared resources have no reachable creation path.
-  Approved operator inputs alone do not activate every draft capability.
-- Backup/restore, failover, RTO/RPO, load capacity, costs and production operations
-  are not qualified. NP-2B and NP-3 runtime activation remains paused. Existing
-  security HOLDs and external prerequisites are not cleared by CI success.
-- The limited-release scope is Core source plus Closed Draft, not full design
-  implementation. The historical `PORTFOLIO_COMPLETE_CI` decision is retained as
-  history. Final limited acceptance requires the separate Owner decision after
-  protected merge and readback; this README does not itself declare it.
-  No further infrastructure expansion is authorized by this README.
+Effective IAM, cluster enforcement, end-to-end TLS, alert delivery, incident response, restore behavior, throughput and costs remain unverified in a live environment. Reassess the [known limitations](docs/known-limitations.md) and affected dependencies before considering operational use. No deployment or release is authorized by this document.
 
 <a id="current-controlling-policy--master-policy-v145"></a>
 <a id="current-controlling-policy"></a>
 <a id="current-operating-and-completion-policy"></a>
 <a id="historical-dev-live-restrictions-not-current-live-is-out-of-scope-under-v145-15"></a>
 
-The [repository rules](AGENTS.md#repository-guidance), [Step 1 audit](docs/step1-audit-report.md)
-and [Step 2 closure](docs/step2-emulator-rehearsals.md#closure-owner-decision-2026-11-24)
-record repository guidance, earlier decisions and residual risks. The
-[previous README at the fixed baseline](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/1a5e3d41da208407caaf8ac9a4702c3458367a18/README.md)
-preserves the original engineering history and historical verification snapshots.
+[Repository guidance](AGENTS.md) · [Historical scope](docs/mvp-release-scope.md) · [Earlier verification evidence](docs/mvp-release-evidence.md) · [Previous README](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/blob/418f540774234c9537ca696085c1a0723c119351/README.md)
