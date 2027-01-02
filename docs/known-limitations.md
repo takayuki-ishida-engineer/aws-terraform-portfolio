@@ -2,11 +2,13 @@
 
 This portfolio documents a reference design and offline results. Do not deploy it as supplied. A review of [`418f5407`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351) grouped outstanding work into **227 representative items**. The counts measure groups of corrections, not unique vulnerabilities or observed incidents.
 
-The maintenance change of January 2027 corrected the **78 items** that were assessed as necessary. Of the other **149 items**, 144 are optional improvements and 5 need no change. They stay as they are. A corrected item has a change in the source and an offline check. It has no proof from a live environment.
+The maintenance change of January 2027 corrected **77 of the 78 items** that were assessed as necessary. Of the other **149 items**, 144 are optional improvements and 5 need no change. They stay as they are. A corrected item has a change in the source and an offline check. It has no proof from a live environment.
+
+One necessary item waits. The handoff contract for managed Argo CD admits four fields, but the release check needs seven, so the check always refuses an `argo-render` release. A new contract version changes a test that is fixed for ordinary pull requests. That needs a separate admission by the Owner. Until then managed Argo CD stays unusable in the release check. The Flux route is not affected.
 
 | Area | Items | Corrected | Unchanged | Implication before use |
 |---|---:|---:|---:|---|
-| Build and promotion | 22 | 5 | 17 | An artifact may lack adequate evidence for promotion. |
+| Build and promotion | 22 | 4 | 18 | An artifact may lack adequate evidence for promotion. |
 | Observability | 21 | 6 | 15 | Alert delivery and input handling need confirmation. |
 | Data pipelines | 18 | 8 | 10 | Do not assume complete delivery across service boundaries. |
 | Incident response | 16 | 8 | 8 | Containment and safe recovery remain unproven. |
@@ -25,9 +27,11 @@ The maintenance change of January 2027 corrected the **78 items** that were asse
 | Signing and outputs | 4 | 1 | 3 | Confirm signer trust and output destinations. |
 | Test data | 2 | 2 | 0 | Review isolation of test data. |
 | Search indexing | 2 | 2 | 0 | Review the write role and replacement behavior. |
-| **Total** | **227** | **78** | **149** | |
+| **Total** | **227** | **77** | **150** | |
 
 The incident-response requirements (06B) remain partially unmet. Activation is prohibited. External integrations still require inputs, including tenant settings and permissions. The incident-response design includes defenses against automated activity. The full prevention, detection, decision, containment and recovery chain remains unverified.
+
+The registry of PROD has no role that can push an application image. The publish role only reads outside DEV, and the root refuses a promotion role. Delivery to PROD therefore needs a reviewed promotion path before its activation.
 
 No live deployment or production qualification is claimed. Previous test results are specific to their recorded versions. An [emulator run](evidence/emulator-runs/index.md) counts only for the commit that it names.
 

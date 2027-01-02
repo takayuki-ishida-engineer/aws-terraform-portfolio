@@ -333,9 +333,9 @@ output "s3_inventory" {
     failure_delivery_bindings          = m.failure_delivery_bindings
     required_kms_key_policy_statements = m.required_kms_key_policy_statements
     # Consumer bindings (hand-off inputs for other roots; none is read through remote State):
+    # AWS Config cannot deliver into a bucket with a default Object Lock. Null: no destination yet.
     consumer_bindings = {
       "security-baseline.audit_logging.bucket_name"           = m.buckets["audit"].name
-      # AWS Config cannot deliver into a bucket with a default Object Lock. Null: no destination yet.
       "security-baseline.audit_logging.config_channel_bucket" = try(m.buckets["config-delivery"].name, null)
       "api.mtls_truststore_uri"                               = "s3://${m.buckets["mtls-truststore"].name}/truststore.pem"
       "data-streaming.firehose.destination_bucket_arn"        = m.buckets["data-raw"].arn
