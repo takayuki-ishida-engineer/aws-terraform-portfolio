@@ -21,8 +21,9 @@ Reliability:
   batchItemFailures, so SQS retries it and moves it to the DLQ after maxReceiveCount.
 - Non-retryable responses (other 4xx) are also returned, counted as
   PermanentFailure and land in the DLQ for investigation; nothing is dropped silently.
-- One run delivers at most MAX_NEW events of a message. The rest waits for the next receive, where the
-  delivered ones are known as duplicates.
+- One run delivers at most MAX_NEW events of a message, and it starts no delivery that the time limit of
+  the function could cut off. The rest waits for the next receive, where the delivered ones are known as
+  duplicates.
 - Conditional claims prevent automatic resend of ambiguous deliveries. Generic keys track event
   status. Vendor delivery keys distinguish SQS messages and alert positions.
 """
@@ -46,6 +47,7 @@ SEVERITIES = ("critical", "major", "minor", "warning", "info", "ok")
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 MAX_TEXT = 1024
 MAX_NEW = 100
+RESERVE_SECONDS = 4  # for the table writes around one call
 
 _secret_cache = {"value": None, "expires": 0.0}
 
@@ -767,7 +769,9 @@ def handler(event, context, config=None, table=None, opener=None, secret_client=
             transport = notice.get("TopicArn") if notice else record.get("eventSourceARN")
             mode, delivered = config.get("delivery_mode", "generic"), 0
             for index, item in enumerate(normalize(notice.get("Message", envelope), config["environment"], transport, notice.get("Timestamp"))):
-                if delivered == MAX_NEW:  # before the claim: the next receive finds the rest untouched
+                # Before the claim, so that the next receive finds the rest untouched.
+                if delivered == MAX_NEW or (context is not None and
+                                            context.get_remaining_time_in_millis() < 1000 * (config["timeout"] + RESERVE_SECONDS)):
                     raise RetryLater("more events than one run delivers")
                 delivery_item = item
                 if mode != "generic":

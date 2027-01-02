@@ -831,7 +831,8 @@ def _bootstrap_security(binder, doc, inputs, now, bundle, raw):
 
 
 def _require_documents(binder, item, anchored):
-    """Every hash in a readback names a document that was delivered with it."""
+    """Every hash in a readback names a document that was delivered with it. A repository without a policy has one
+    too: the answer of the service that says so."""
     if type(item) is list:
         for child in item:
             _require_documents(binder, child, anchored)

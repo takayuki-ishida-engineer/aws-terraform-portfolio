@@ -467,6 +467,12 @@ class ForwarderTest(Boundaries):
                     sent += [request["body"] for request in opener.requests]
                 self.assertEqual((len(set(sent)), {row["disposition"] for row in table.items.values()}), (250, {"SENT"}))
                 self.assertIn("RetryLater", self.metrics())
+        # The function has 30 seconds. No claim starts that it may not finish.
+        clock, opener, table = mock.Mock(), Opener(status=200), Table()
+        clock.get_remaining_time_in_millis.side_effect = [30000, 9000, 8999]
+        result = forwarder.handler(record({"alerts": message["alerts"][:3]}), clock, self.config, table, opener, generic_secrets())
+        self.assertEqual((result, len(opener.requests)), ({"batchItemFailures": [{"itemIdentifier": "m1"}]}, 2))
+        self.assertEqual([row["disposition"] for row in table.items.values()], ["SENT", "SENT"])
         exact = {"alerts": message["alerts"][:100]}
         result = forwarder.handler(record(exact), None, self.config, Table(), Opener(status=200), generic_secrets())
         self.assertEqual(result, {"batchItemFailures": []})

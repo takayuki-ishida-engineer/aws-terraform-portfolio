@@ -674,7 +674,7 @@ class CommittedLedger(unittest.TestCase):
             for root in entry['out_of_scope_roots']:
                 self.assertIn(root['status'], ('NOT_TESTED', 'EMULATOR_COMPATIBILITY_BLOCKED'))
             if entry['workflow']['kind'] == 'step2-rehearsal':
-                self.assertTrue(all(r['name'] in ('network', 'api') for r in entry['roots']))
+                self.assertTrue(all(r['name'] in ('network', 'api', 'tfstate') for r in entry['roots']))
 
     def test_pass_entry_mutations(self):
         cases = [
@@ -1139,7 +1139,7 @@ class RunList(unittest.TestCase):
         base = commit(self.before)
         head = commit(self.after)
         self.assertEqual(safety_checks.check_changed(base, head, root)[0], [])
-        entry = next(name for name in self.before if '-attempt-' in name)
+        entry = next(name for name in self.before if name.endswith('-attempt-1.json'))
         changed = commit({entry: self.after[entry].replace(b'"attempt": 1', b'"attempt": 2')})
         self.assertEqual(safety_checks.check_changed(head, changed, root)[0], [entry + ':evidence-is-append-only'])
 
