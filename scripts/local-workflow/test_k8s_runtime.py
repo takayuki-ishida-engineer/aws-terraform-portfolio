@@ -620,6 +620,18 @@ def scenario_plan_report(case, module):
     case.assertEqual(secrets["gateway"], [(project + "-ingress", project + "-gateway-tls"),
                                           (project + "-ingress", project + "-gateway-client-cacert")])
     case.assertEqual(secrets["namespaces"], [])
+    # The readiness text states what the rendered objects really hold.
+    readiness = {s["name"]: " ".join(s["readiness"]) for s in report["stages"]}
+    first = [o["name"] for o in report["stages"][0]["objects"]]
+    case.assertEqual(first, ["istio-system", project + "-ingress"])
+    labelled = [o["metadata"]["name"] for o in objects if o["kind"] == "Namespace" and o["metadata"]["name"] in first
+                and "istio.io/rev" in o["metadata"]["labels"]]
+    case.assertEqual(labelled, [project + "-ingress"])
+    case.assertIn("istio.io/rev label on " + labelled[0] + " only", readiness["namespaces"])
+    verbs = [(rule["verbs"], rule.get("resourceNames")) for o in objects
+             if (o["kind"], o["metadata"]["name"]) == ("Role", project + "-binding-writer") for rule in o["rules"]]
+    case.assertEqual(verbs, [(["create"], None), (["get", "update", "patch", "delete"], [project + "-gateway"])])
+    case.assertIn("get, update, patch and delete only for " + project + "-gateway", readiness["binding_writer"])
     case.assertIn("NOT_TESTED", report["actors"]["binding_writer_method"])
     case.assertEqual(report["not_implemented"], ["apply", "destroy"])
     case.assertTrue(any("elasticloadbalancing" in x for x in report["stages"][-1]["prerequisites"]))

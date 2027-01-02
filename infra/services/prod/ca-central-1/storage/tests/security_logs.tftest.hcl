@@ -20,7 +20,10 @@ variables {
       "arn:aws:cloudtrail:ca-central-1:000000000000:trail/test-prod-audit-trail",
       "arn:aws:cloudtrail:ca-central-1:000000000000:trail/test-prod-trail-data",
     ]
-    security_logs = { evidence_writers = ["arn:aws:iam::000000000000:role/test-prod-role-sec-evidence"] }
+    security_logs = {
+      evidence_readers = ["arn:aws:iam::000000000000:role/test-prod-role-investigator"]
+      evidence_writers = ["arn:aws:iam::000000000000:role/test-prod-role-sec-evidence"]
+    }
   }
 }
 
@@ -33,6 +36,17 @@ run "five_more_buckets" {
   assert {
     condition     = output.audit_delivery_reference_candidate.config_delivery.bucket_name == "test-prod-s3-config-delivery" && output.audit_delivery_reference_candidate.config_delivery.object_lock == null
     error_message = "AWS Config needs a destination without Object Lock."
+  }
+  assert {
+    condition     = output.s3_inventory.inventory.consumer_bindings["security-baseline.audit_logging.config_channel_bucket"] == "test-prod-s3-config-delivery"
+    error_message = "The binding must name the destination of AWS Config, not the locked audit bucket."
+  }
+  assert {
+    condition = (
+      output.storage_purpose_candidate.inventory["evidence"].readers == toset(["arn:aws:iam::000000000000:role/test-prod-role-investigator"]) &&
+      output.storage_purpose_candidate.inventory["evidence"].writers == toset(["arn:aws:iam::000000000000:role/test-prod-role-sec-evidence"])
+    )
+    error_message = "The inventory must show the roles that the bucket policy names."
   }
   assert {
     condition     = output.s3_inventory.inventory.buckets["evidence"].object_lock.mode == "GOVERNANCE" && output.storage_reference_candidate.kms_domain_by_purpose["evidence"] == "security"

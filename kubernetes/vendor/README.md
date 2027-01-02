@@ -7,7 +7,7 @@ Istio package GETs used the official blob.istio.io → istio-release.r2.istio.io
 Helm is downloaded to temporary storage and checked against upstream and locked
 archive/executable hashes; no remote installer is executed.
 
-pyyaml6.0.3 and fastjsonschema2.21.2 are pure-Python source subsets from
+pyyaml6.0.5 and fastjsonschema2.21.2 are pure-Python source subsets from
 the exact upstream commits in the lock, with original and whitespace-normalized source hashes and
 LICENSE files retained. No pip installation or external runtime dependency fetch
 is needed. The schema subset contains the192-definition dependency closure of the

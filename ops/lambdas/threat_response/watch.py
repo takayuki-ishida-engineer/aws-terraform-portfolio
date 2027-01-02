@@ -4,6 +4,7 @@
 - a notice that did not reach the topic is sent again
 - an answer that is late goes to the second contact, again and again. It never becomes an automatic action.
 - a run that did not end is reported until a person has looked up its result and recorded it as settled
+- an automatic operation that never started is reported as well: its approval and its message have ended by then
 - a note of a person (settled, confirmed, recovery, recovered, dismissed) or the end of a hold leads to a new look at its incident
 - an incident is reported once a day until its recovery is complete
 - failed forwarding of the us-east-1 rules is visible only in that Region, so its metric is read here
@@ -52,6 +53,12 @@ def check_forwarding(clients, config, now):
     return not failed
 
 
+def never_started(table, name, now):
+    """No run exists, although the longest approval and the message of the action queue have both ended (900 seconds, LEASE)."""
+    plan, _ = table.get("OP#" + name, "PLAN")
+    return now - decide.moment(plan["created_at"]) > LEASE and table.get("RUN#" + name, "STATE")[0] is None
+
+
 def check_incident(clients, config, table, place, now, records, holds):
     incident, _ = table.get(place, "STATE")
     if operations.notes_about(incident, records, holds) != incident["noted"] and incident["status"] not in operations.CLOSED:
@@ -64,16 +71,22 @@ def check_incident(clients, config, table, place, now, records, holds):
         run, _ = table.get("RUN#" + name, "STATE")
         if run and run["status"] == "EXECUTING" and now - decide.moment(run["started_at"]) > LEASE and not quiet:
             news["unfinished_operation"] = name
+    if incident["status"] == "CONTAINING" and not quiet and never_started(table, incident["notice"]["operation"], now):
+        news["operation_not_started"] = incident["notice"]["operation"]
     if incident["notice_open"]:
         news["repeated_notice"] = incident["notice"]
     if incident["status"] in ("AWAITING_APPROVAL", "AWAITING_PEOPLE") and incident["answer_by"] and now > decide.moment(incident["answer_by"]):
         news["no_answer_since"] = incident["answer_by"]
-    if incident["status"] in ("APPLIED", "CONTAINED", "RECONCILE", "RECOVERING") and now - decide.moment(incident.get("reminded_at") or incident["opened_at"]) > REMINDER:
+    held = operations.held(incident, holds)
+    lasting = held or incident["status"] in ("APPLIED", "CONTAINED", "RECONCILE", "RECOVERING")
+    if lasting and now - decide.moment(incident.get("reminded_at") or incident["opened_at"]) > REMINDER:
         news["still_open_since"] = incident["opened_at"]
-    settled = incident["status"] in {"NOTIFIED", *operations.CLOSED} and not incident["notice_open"]
+    settled = incident["status"] in {"NOTIFIED", *operations.CLOSED} and not incident["notice_open"] and not held
     if not news:
         return settled
-    urgent = bool({"unfinished_operation", "no_answer_since"} & set(news))
+    # A repeated notice is as urgent as the first one was: an incident that waits for people tells both contacts.
+    waiting = incident["notice_open"] and incident["answer_by"] is not None
+    urgent = waiting or bool({"unfinished_operation", "operation_not_started", "no_answer_since"} & set(news))
     if runtime.tell(clients, config, f"Security incident needs attention: {incident['id']}", {"incident": incident["id"], "status": incident["status"], **news}, urgent):
         def change(old):
             if old["last"] != incident["last"]:
@@ -81,7 +94,7 @@ def check_incident(clients, config, table, place, now, records, holds):
             later = {"answer_by": (now + timedelta(seconds=config["policy"]["answer_seconds"])).isoformat()} if "no_answer_since" in news else {}
             return dict(old, notice_open=False, reminded_at=now.isoformat(), **later)
         table.save(place, "STATE", change)
-    if "unfinished_operation" in news:
+    if {"unfinished_operation", "operation_not_started"} & set(news):
         runtime.metric(clients, config, "OperationUnfinished")
     return False
 
@@ -91,10 +104,9 @@ def watch(clients, config, table, clock=runtime.now):
     healthy = check_beat(clients, config, table, now)
     records, holds = [change for _, change in table.rows("CHANGE")], operations.holding(table)
     for place, _ in table.rows("OPEN"):
-        if check_incident(clients, config, table, place, now, records, holds):
-            text, version = table.read("OPEN", place)
-            if text is not None:
-                table.remove("OPEN", place, text, version)
+        text, version = table.read("OPEN", place)  # read before the incident, so a mark that is written anew meanwhile stays
+        if text is not None and check_incident(clients, config, table, place, now, records, holds):
+            table.remove("OPEN", place, text, version)
     healthy = check_forwarding(clients, config, now) and healthy
     if healthy:
         runtime.metric(clients, config, "WatchCompleted")

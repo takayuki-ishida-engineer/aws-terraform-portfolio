@@ -9,8 +9,8 @@ output "evidence_writer_role_arns" {
 }
 
 output "direct_key_role_arns" {
-  description = "Workflow roles that call the operations key themselves, input direct_use_role_arns of the kms root (domain ops)."
-  value       = [for name in ["ops-export", "ops-intake", "ops-report", "ops-workflow"] : "arn:aws:iam::${local.account}:role/${local.prefix}-role-sec-${name}"]
+  description = "Roles that call the operations key themselves, input direct_use_role_arns of the kms root (domain ops): four workflows and the function that reads the deployed policy."
+  value       = [for name in ["ops-claim", "ops-export", "ops-intake", "ops-report", "ops-workflow"] : "arn:aws:iam::${local.account}:role/${local.prefix}-role-sec-${name}"]
 }
 
 output "configured" {

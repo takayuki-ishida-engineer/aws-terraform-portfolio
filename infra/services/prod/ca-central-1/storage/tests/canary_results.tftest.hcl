@@ -26,4 +26,11 @@ run "results_have_an_own_bucket_that_expires" {
     condition     = contains(keys(output.s3_inventory.inventory.buckets), "canary") && output.storage_reference_candidate.kms_domain_by_purpose["canary"] == "logs"
     error_message = "The canary bucket uses the logs key."
   }
+  assert {
+    condition = (
+      output.storage_purpose_candidate.inventory["canary"].writers == toset(["arn:aws:iam::000000000000:role/test-prod-role-canary-api"]) &&
+      length(output.storage_purpose_candidate.inventory["canary"].readers) == 0
+    )
+    error_message = "The inventory must show the writer of the canary results."
+  }
 }

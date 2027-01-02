@@ -265,11 +265,11 @@ locals {
     # backup_tier "standard": the raw landing zone is the replay source for data-processed
     # within raw_days; data-processed, data-artifacts and logs are rebuilt or re-delivered
     # (versioning only), which keeps recovery-point storage to the non-derivable data.
+    # Redshift is the only writer of the notification of this bucket (infra/catalog/data-contracts.json).
     data-raw = {
       kms_key_arn        = local.kms.data
       access_log_purpose = "access-logs"
       backup_tier        = "standard"
-      eventbridge        = true
       lifecycle          = { noncurrent_days = local.m.noncurrent, expiration_days = local.m.raw_days }
       readers            = try(local.access["data-raw"].readers, [])
       writers            = try(local.access["data-raw"].writers, [])
@@ -333,9 +333,10 @@ output "s3_inventory" {
     failure_delivery_bindings          = m.failure_delivery_bindings
     required_kms_key_policy_statements = m.required_kms_key_policy_statements
     # Consumer bindings (hand-off inputs for other roots; none is read through remote State):
+    # AWS Config cannot deliver into a bucket with a default Object Lock. Null: no destination yet.
     consumer_bindings = {
       "security-baseline.audit_logging.bucket_name"           = m.buckets["audit"].name
-      "security-baseline.audit_logging.config_channel_bucket" = m.buckets["audit"].name
+      "security-baseline.audit_logging.config_channel_bucket" = try(m.buckets["config-delivery"].name, null)
       "api.mtls_truststore_uri"                               = "s3://${m.buckets["mtls-truststore"].name}/truststore.pem"
       "data-streaming.firehose.destination_bucket_arn"        = m.buckets["data-raw"].arn
       "data-streaming.flink_artifact.bucket_arn"              = m.buckets["data-artifacts"].arn
@@ -410,8 +411,8 @@ output "storage_purpose_candidate" {
       bucket_name = b.name
       encryption  = b.encryption
       key_arn     = b.kms_key_arn
-      readers     = try(local.access[purpose].readers, toset([]))
-      writers     = try(local.access[purpose].writers, toset([]))
+      readers     = toset(try(local.buckets[purpose].readers, []))
+      writers     = toset(try(local.buckets[purpose].writers, []))
       status      = "BLOCKED"
     }
   } }

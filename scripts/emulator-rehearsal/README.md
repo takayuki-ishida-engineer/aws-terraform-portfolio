@@ -16,8 +16,9 @@ One run rehearses every root in `all` (the default),
 one after another in the same emulator. Each root goes through its own plan,
 create, independent API checks, refresh, tag-only update, no-op plan, destroy,
 absence and baseline checks, with recovery if it fails, before the next root
-starts. Roots with a known emulator gap are listed in the job summary instead and
-can be dispatched alone.
+starts. After a failed check or an unfinished recovery no further root starts: the
+remaining ones are recorded as NOT_TESTED. Roots with a known emulator gap are
+listed in the job summary instead and can be dispatched alone.
 
 | Scenario | Root and modules | Resources | In `all` | Notes |
 | --- | --- | --- | --- | --- |
@@ -112,8 +113,16 @@ STEP2_BASE=<same directory> TESTED_SHA=<merged main SHA> SCENARIO=all bash scrip
 ```
 
 `STEP2_PROVIDER_MIRROR` can point to an existing filesystem mirror with the locked
-`aws` 6.72.0 package when the Terraform Registry is not reachable. The summary JSON
-(non-secret) is copied to `$STEP2_BASE/evidence/`.
+`aws` 6.72.0 package when the Terraform Registry is not reachable. Keep it outside
+`STEP2_BASE`. The summary JSON (non-secret) is copied to `$STEP2_BASE/evidence/`.
+The launcher needs a Linux host with `python3` on the `PATH`, `unshare`, `setpriv`,
+`ip`, `unzip` and `pgrep`, and exits with 0 only when the rehearsal and every
+host-side receipt passed.
+
+Neither script deletes what an earlier run left behind. Both stop instead
+(`step2-base-in-use`, `step2-directories-in-use`). Before another local run, keep the
+evidence you need, then remove `/opt/step2-tools`, `/opt/step2-work` and
+`/opt/step2-evidence` yourself and use a new `STEP2_BASE`.
 
 Emulator success is never evidence of real AWS behavior, IAM enforcement,
 networking, cost or availability.

@@ -267,6 +267,7 @@ class Step2Build(Harvest):
                             ('ghp_' + 'a' * 30, 'entry-github-token'),
                             ('wJalrXUtnFEMIK7MDENG' + 'bPxRfiCYEXAMPLEKEY12', 'entry-opaque-token'),
                             ('line\nbreak', 'entry-unsafe-characters'),
+                            ('line at the end\n', 'entry-unsafe-characters'),
                             ('pipe | breaks tables', 'entry-unsafe-characters')]:
             with self.subTest(label=label):
                 self.rejects(label, self.build, step2_rows(record(scenario=text)))
@@ -280,11 +281,20 @@ class Step2Build(Harvest):
              % ('y' * harvest.MAX_ROW_BYTES)),
             ('row-not-json', base + '2026-11-20T01:02:00.0Z {"gate": "x", "status": }\n'),
             ('row-shape', base + '2026-11-20T01:02:00.0Z {"gate": "x", "status": "GREAT"}\n'),
+            ('row-shape', base + '2026-11-20T01:02:00.0Z {"gate": "x", "status": "INCOMPLETE"}\n'),
+            ('row-shape', base + '2026-11-20T01:02:00.0Z {"gate": "summary", "status": ["PASS"]}\n'),
             ('row-gate-name', base + '2026-11-20T01:02:00.0Z {"gate": "X Y", "status": "PASS"}\n'),
+            ('step2-row-keys', base + '2026-11-20T01:02:00.0Z {"gate": "plan", "status": "PASS", "state": {"serial": 1}}\n'),
         ]
         for label, text in cases:
             with self.subTest(label=label):
                 self.rejects(label, self.build, None, meta(lines=len(text.splitlines())), text)
+        # A value that only ends with a newline is not the value: every pattern covers the whole text.
+        for pattern, value in [(harvest.VPC_ID, 'vpc-0000000000000009c'), (harvest.SAFE_TEXT, 'text'), (harvest.HEX, 'a' * 40),
+                               (harvest.SHA, SHA), (harvest.SHA256, 'a' * 64), (harvest.TIME, '2026-11-20T01:00:00Z'),
+                               (harvest.API_ID_FORMATS['user_pool_id'], POOL), (harvest.API_ID_FORMATS['rest_api_id'], REST)]:
+            self.assertIsNotNone(pattern.match(value))
+            self.assertIsNone(pattern.match(value + '\n'), pattern.pattern)
 
     def test_metadata_consistency(self):
         text = log(step2_rows())
@@ -313,6 +323,19 @@ class Step2Build(Harvest):
         self.assertIn('1794 s after the gate ran', entry['result']['failure']['cause'])
         self.assertTrue(all(v == 'NOT_TESTED' for v in entry['controls'].values()))
         self.assertEqual(entry['roots'], [])
+        self.assertTrue(any(text.startswith('No resource operation ran') for text in entry['observations']))
+        # A run that was cut off after an operation does not claim that none ran.
+        for rows, where, expected in [
+                ([{'gate': 'root-start', 'status': 'PASS', 'root': 'network'}, {'gate': 'plan', 'status': 'PASS', 'resources': 2},
+                  {'gate': 'create', 'status': 'PASS'}], 'evidence_gaps', 'operations with a row: plan, create'),
+                ([{'gate': 'versions', 'status': 'PASS'}], 'observations', 'no row of a resource operation')]:
+            with self.subTest(expected=expected):
+                text = log(rows)
+                entry = self.build(None, meta(conclusion='cancelled', lines=len(text.splitlines()),
+                                              step_conclusions=['success'] * 3 + ['cancelled', 'skipped']), text)
+                self.assertEqual(entry['result']['overall'], 'INSUFFICIENT_EVIDENCE')
+                self.assertTrue(any(expected in value for value in entry[where]), entry[where])
+                self.assertFalse(any('No resource operation ran' in value for value in entry['observations']))
 
     def test_inventory_evaluator_refuses_code(self):
         # Unevaluable assignments are skipped, never run: the inventory is then missing.
@@ -501,6 +524,53 @@ class MultiRootBuild(Harvest):
         roots = v2_record()['roots']
         roots['api'].update(status='PARTIAL-SKIP', failure={'operation': 'create', 'label': 'x', 'api': 'CreateX'})
         self.assertEqual(self.build_v2(v2_rows(v2_record(roots=roots)))['result']['overall'], 'PARTIAL-SKIP')
+        # A root that did not start because of an earlier failure is NOT_TESTED, and the failure keeps its root.
+        roots = v2_record()['roots']
+        roots['network'].update(status='FAIL', failure={'operation': 'api_create', 'label': 'api-tags:aws_vpc', 'api': None})
+        roots['api'].update(status='NOT_TESTED', operations=dict.fromkeys(TEARDOWN_OPS, 'NOT_TESTED'), controls={},
+                            resource_cleanup='NOT_TESTED')
+        rows = [r for r in v2_rows(v2_record(roots=roots)) if r.get('root') != 'api' and r.get('resources') != 7]
+        entry = self.build_v2(rows + [{'gate': 'summary', 'status': 'INCOMPLETE', 'roots': {'network': 'FAIL', 'api': 'NOT_TESTED'}}])
+        self.assertEqual((entry['result']['overall'], entry['result']['failure']['stage']), ('FAIL', 'network: api_create'))
+        self.assertEqual({r['name']: r['result'] for r in entry['roots']}, {'network': 'FAIL', 'api': 'NOT_TESTED'})
+
+    def test_a_run_that_stopped_in_its_preparation_is_blocked(self):
+        stopped = {'operation': 'setup', 'label': 'external-route', 'api': None}
+        controls = dict.fromkeys(harvest.CONTROLS, 'NOT_TESTED')
+        rows = [{'gate': 'failure', 'status': 'BLOCKED', 'operation': 'isolation', 'label': 'external-route', 'api': None, 'detail': None},
+                {'gate': 'summary-record', 'status': 'PASS', 'record': v2_record(roots={}, controls=controls, failure=stopped)},
+                {'gate': 'summary', 'status': 'INCOMPLETE', 'roots': {}, 'controls': controls}, {'gate': 'host-cleanup', 'status': 'PASS'}]
+        entry = self.build_v2(rows)
+        self.assertEqual((entry['result']['overall'], entry['result']['failure']['diagnostic']), ('BLOCKED', 'external-route'))
+        self.assertEqual((entry['roots'], entry['cleanup']['resources']), ([], 'NOT_TESTED'))
+        self.assertEqual({r['name'] for r in entry['out_of_scope_roots']}, set(harvest.DEV_ROOTS))
+        # Without that failure, or after a root started, a record without roots is incomplete.
+        for failure, extra in [(None, []), (dict(stopped, operation='create'), []),
+                               (stopped, [{'gate': 'root-start', 'status': 'PASS', 'root': 'network'}])]:
+            with self.subTest(failure=failure, extra=extra):
+                record_row = {'gate': 'summary-record', 'status': 'PASS', 'record': v2_record(roots={}, failure=failure)}
+                self.rejects('summary-roots', self.build_v2, [*extra, record_row])
+
+    def test_network_full_is_recorded_as_the_network_root(self):
+        full = harvest.step2_v2_spec(HARNESS_V2.decode())['scenarios']['network-full']
+        count = len(full['addresses'])
+        root = v2_root(count, OPS, status='FAIL', failure={'operation': 'create', 'label': 'command-failed:terraform', 'api': None})
+        root['operations'].update(create='FAIL', read='NOT_TESTED')
+        drift = {'gate': 'refresh-convergence', 'status': 'PASS', 'root': 'network-full', 'drift': [{'address': 'module.network.aws_eip.nat'}]}
+        rows = [{'gate': 'root-start', 'status': 'PASS', 'root': 'network-full', 'resources': count}, drift,
+                {'gate': 'summary-record', 'status': 'PASS', 'record': v2_record(
+                    scenario_id='network-full', known_gaps={}, roots={'network-full': root})}, {'gate': 'host-cleanup', 'status': 'PASS'}]
+        entry = self.build_v2(rows)
+        self.assertEqual([(r['name'], r['path'], r['resources']) for r in entry['roots']],
+                         [('network', harvest.DEV_ROOTS['network'], count)])
+        self.assertNotIn('network', [r['name'] for r in entry['out_of_scope_roots']])
+        self.assertEqual(entry['result']['overall'], 'FAIL')
+        self.assertTrue(any('second refresh not confirmed' in text for text in entry['observations']))
+        # It is not a pinned scenario, so even a complete record supports no PASS.
+        done = v2_record(scenario_id='network-full', known_gaps={}, roots={'network-full': v2_root(count, OPS)})
+        entry = self.build_v2([rows[0], drift, {'gate': 'summary-record', 'status': 'PASS', 'record': done}, rows[-1]])
+        self.assert_insufficient(entry, 'Scenario not pinned for this harness version')
+        self.assertTrue(any('second refresh unchanged' in text for text in entry['observations']))
 
     def test_multi_root_record_mutations(self):
         def roots_with(name, **changes):
@@ -604,7 +674,7 @@ class CommittedLedger(unittest.TestCase):
             for root in entry['out_of_scope_roots']:
                 self.assertIn(root['status'], ('NOT_TESTED', 'EMULATOR_COMPATIBILITY_BLOCKED'))
             if entry['workflow']['kind'] == 'step2-rehearsal':
-                self.assertTrue(all(r['name'] in ('network', 'api') for r in entry['roots']))
+                self.assertTrue(all(r['name'] in ('network', 'api', 'tfstate') for r in entry['roots']))
 
     def test_pass_entry_mutations(self):
         cases = [
@@ -740,6 +810,7 @@ class CommittedLedger(unittest.TestCase):
 
         first = sorted(self.entries)[0]
         rehearsal = self.snapshot['workflows'][REHEARSAL]
+        rehearsal.sort(key=lambda run_: run_['attempt'])  # the first run has one attempt, whatever the newest run has
         self.assertEqual(run('unregistered', mutate_entries=lambda e: e.pop(first)), ['%d-attempt-%d' % first])
         self.assertEqual(run('not_in_actions', mutate_snapshot=lambda s: s['workflows'][REHEARSAL].pop(0)),
                          ['%d-attempt-1' % rehearsal[0]['id']])
@@ -747,7 +818,7 @@ class CommittedLedger(unittest.TestCase):
                          [])  # attempt 1 exists; attempt 2 is the unregistered latest one
         self.assertEqual(run('unregistered', mutate_snapshot=lambda s: s['workflows'][REHEARSAL][0].update(attempt=2)),
                          ['%d-attempt-2' % rehearsal[0]['id']])
-        self.assertEqual(run('mismatched', mutate_snapshot=lambda s: s['workflows'][REHEARSAL][0].update(conclusion='failure')),
+        self.assertEqual(run('mismatched', mutate_snapshot=lambda s: s['workflows'][REHEARSAL][0].update(conclusion='another')),
                          ['%d-attempt-1' % rehearsal[0]['id']])
         self.assertEqual(run('mismatched', mutate_snapshot=lambda s: s['workflows'][REHEARSAL][0].update(head_sha='d' * 40)),
                          ['%d-attempt-1' % rehearsal[0]['id']])
@@ -759,6 +830,7 @@ class CommittedLedger(unittest.TestCase):
     def test_missing_earlier_attempt_is_reported(self):
         snapshot = copy.deepcopy(self.snapshot)
         entries = dict(self.entries)
+        snapshot['workflows'][REHEARSAL].sort(key=lambda run: run['attempt'])
         key = (snapshot['workflows'][REHEARSAL][0]['id'], 1)
         second = copy.deepcopy(entries.pop(key))
         second['run']['attempt'] = 2
@@ -813,7 +885,8 @@ class CommittedLedger(unittest.TestCase):
 class RunList(unittest.TestCase):
     """The run list comes from saved answers of the API, and a pull request can only add to the ledger.
 
-    The committed ledger is the test data: its newest run is taken away, and the tools must bring it back byte for byte.
+    The committed ledger is the test data: its newest run with one attempt and a job is taken away, and the tools must
+    bring it back byte for byte. A later run without a job, or with several attempts, changes nothing in these tests.
     """
 
     def setUp(self):
@@ -822,7 +895,8 @@ class RunList(unittest.TestCase):
         self.folder = Path(folder.name).resolve()
         self.after = {path.relative_to(REPO).as_posix(): path.read_bytes() for path in LEDGER.iterdir()}
         self.new = json.loads(self.after[run_list.LIST])
-        rows = [(row['created_at'], workflow, row) for workflow, part in self.new['workflows'].items() for row in part]
+        rows = [(row['created_at'], workflow, row) for workflow, part in self.new['workflows'].items() for row in part if row['attempt'] == 1
+                and json.loads(self.after[run_list.LEDGER + '%d-attempt-1.json' % row['id']])['job']]
         _, self.workflow, self.newest = max(rows, key=lambda item: item[0])
         self.old = copy.deepcopy(self.new)
         self.old['workflows'][self.workflow] = [row for row in self.old['workflows'][self.workflow] if row['id'] != self.newest['id']]
@@ -1065,7 +1139,7 @@ class RunList(unittest.TestCase):
         base = commit(self.before)
         head = commit(self.after)
         self.assertEqual(safety_checks.check_changed(base, head, root)[0], [])
-        entry = next(name for name in self.before if '-attempt-' in name)
+        entry = next(name for name in self.before if name.endswith('-attempt-1.json'))
         changed = commit({entry: self.after[entry].replace(b'"attempt": 1', b'"attempt": 2')})
         self.assertEqual(safety_checks.check_changed(head, changed, root)[0], [entry + ':evidence-is-append-only'])
 

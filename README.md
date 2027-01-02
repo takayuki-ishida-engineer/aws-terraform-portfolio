@@ -10,7 +10,7 @@ How do you decide whether an infrastructure change is ready to merge when you ca
 
 The reference is [PR #148](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/pull/148), adopted as [`418f5407`](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351). The [PROD directory](infra/services/prod/ca-central-1/) contains **26 Terraform roots** in Canada Central. The [DEV directory](infra/services/dev/ca-central-1/) retains 20 roots. These counts describe source directories. They do not measure deployed capacity or operational readiness.
 
-**This is a personal engineering project.** It has no verified live AWS or EKS deployment. Some configurations are inactive, depend on external inputs or exist as design alternatives. The [review summary](docs/known-limitations.md) groups 227 outstanding correction items by area. Do not deploy this snapshot as supplied.
+**This is a personal engineering project.** It has no verified live AWS or EKS deployment. Some configurations are inactive, depend on external inputs or exist as design alternatives. The [review summary](docs/known-limitations.md) groups 227 correction items by area: 77 are corrected, one waits for a separate admission, and 149 optional or unnecessary ones stay unchanged. Do not deploy this snapshot as supplied.
 
 ## Architecture
 

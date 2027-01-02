@@ -8,6 +8,8 @@
       "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["CIRCUIT#*", "CONSUMED#*", "LEASE#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}},
     {"Sid": "ReadDeployedPolicy", "Effect": "Allow", "Action": ["appconfig:GetLatestConfiguration", "appconfig:StartConfigurationSession"],
       "Resource": "arn:aws:appconfig:${region}:${account}:application/*/environment/*/configuration/*"},
+    {"Sid": "DeployedPolicyKey", "Effect": "Allow", "Action": ["kms:Decrypt"], "Resource": "${operations_key}",
+      "Condition": {"ArnLike": {"kms:EncryptionContext:aws:appconfig:deployment:arn": "arn:aws:appconfig:${region}:${account}:application/*/environment/*/deployment/*"}}},
     {"Sid": "TellPeople", "Effect": "Allow", "Action": ["sns:Publish"], "Resource": "${topic}"},
     {"Sid": "KeyThroughServices", "Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": "${operations_key}",
       "Condition": {"StringEquals": {"kms:ViaService": ["dynamodb.${region}.amazonaws.com", "sns.${region}.amazonaws.com"]}}}

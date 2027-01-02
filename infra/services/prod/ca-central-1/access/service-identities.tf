@@ -64,14 +64,13 @@ variable "service_identity_boundary_reference" {
       var.service_identity_boundary_reference.schema_version == 1 &&
       var.service_identity_boundary_reference.status == "BLOCKED" &&
       var.service_identity_boundary_reference.activation_permitted == false &&
-      length(var.service_identity_boundary_reference.policy_arn) <= 2048 &&
-      can(regex("^arn:aws:iam::${var.scope.account_id}:policy/([A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,128}$", var.service_identity_boundary_reference.policy_arn)) &&
+      var.service_identity_boundary_reference.policy_arn == "arn:aws:iam::${var.scope.account_id}:policy/${var.scope.project}-${var.scope.environment}-policy-boundary-service" &&
       can(regex("^v[1-9][0-9]*$", var.service_identity_boundary_reference.policy_version)) &&
       alltrue([for digest in [var.service_identity_boundary_reference.policy_sha256, var.service_identity_boundary_reference.receipt_sha256] :
         can(regex("^[0-9a-f]{64}$", digest))
       ]), false
     )
-    error_message = "Require scoped, blocked boundary policy and receipt metadata for independent review."
+    error_message = "Require the boundary of the class service of this scope, blocked, with its receipt metadata for independent review."
   }
 }
 

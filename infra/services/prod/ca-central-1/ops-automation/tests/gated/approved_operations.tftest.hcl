@@ -24,7 +24,7 @@ run "operations_are_wired_and_switched_off" {
     error_message = "Signals, reports and exports must stay off."
   }
   assert {
-    condition     = output.approved_operations_candidate.workflow_arn == "arn:aws:states:ca-central-1:000000000000:stateMachine:project-prod-sfn-operations" && length(output.approved_operations_candidate.direct_key_roles) == 4
+    condition     = output.approved_operations_candidate.workflow_arn == "arn:aws:states:ca-central-1:000000000000:stateMachine:project-prod-sfn-operations" && length(output.approved_operations_candidate.direct_key_roles) == 5 && contains(output.approved_operations_candidate.direct_key_roles, "arn:aws:iam::000000000000:role/project-prod-role-sec-ops-claim")
     error_message = "The access root and the kms root need these references."
   }
   assert {

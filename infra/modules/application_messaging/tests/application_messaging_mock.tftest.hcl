@@ -28,6 +28,30 @@ run "every_queue_has_its_dead_letters" {
     condition     = output.messaging.redrive["billing"].dead_letter_arn == "arn:aws:sqs:ca-central-1:000000000000:project-prod-sqs-billing-dlq"
     error_message = "The runbook needs both queue names."
   }
+  assert {
+    condition = (
+      join(",", keys(aws_sqs_queue_policy.subscription_failure)) == "billing" &&
+      jsondecode(aws_sqs_queue_policy.subscription_failure["billing"].policy).Statement[0] == {
+        Sid       = "OwnTopicFailures"
+        Effect    = "Allow"
+        Principal = { Service = "sns.amazonaws.com" }
+        Action    = "sqs:SendMessage"
+        Resource  = "arn:aws:sqs:ca-central-1:000000000000:project-prod-sqs-billing-dlq"
+        Condition = { ArnEquals = { "aws:SourceArn" = "arn:aws:sns:ca-central-1:000000000000:project-prod-sns-orders" } }
+      }
+    )
+    error_message = "Only the own topic may put undelivered messages into the dead letters of a subscriber."
+  }
+  assert {
+    condition = (
+      aws_scheduler_schedule.this["nightly"].group_name == "project-prod-schedule-app-orders" &&
+      jsondecode(aws_iam_role.schedule.assume_role_policy).Statement[0].Condition == {
+        StringEquals = { "aws:SourceAccount" = "000000000000" }
+        ArnEquals    = { "aws:SourceArn" = "arn:aws:scheduler:ca-central-1:000000000000:schedule-group/project-prod-schedule-app-orders" }
+      }
+    )
+    error_message = "The role trusts exactly the group of these schedules."
+  }
 }
 
 run "schedule_for_a_foreign_queue_is_refused" {

@@ -4,7 +4,7 @@
 
 PROD is the reference configuration for this portfolio. Its 26 Terraform roots separate infrastructure ownership, configuration choices and integration boundaries. The count describes source directories. It says nothing about how many services are running. No AWS deployment, production qualification or live recovery exercise is claimed.
 
-See [known limitations](known-limitations.md) for outstanding corrections and [the architecture guide](architecture/README.md) for the four design tables.
+See [known limitations](known-limitations.md) for the corrections made since this source and for the open items, and [the architecture guide](architecture/README.md) for the four design tables.
 
 See the [STG and DEV guide](environment-guide.md) for proposed differences and prerequisites.
 

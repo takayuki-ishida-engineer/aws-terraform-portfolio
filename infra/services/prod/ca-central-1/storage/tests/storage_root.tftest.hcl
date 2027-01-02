@@ -49,6 +49,10 @@ run "prod_inventory" {
     condition     = output.s3_inventory.inventory.consumer_bindings["api.mtls_truststore_uri"] == "s3://test-prod-s3-mtls-truststore/truststore.pem"
     error_message = "The truststore binding points at the versioned truststore bucket."
   }
+  assert {
+    condition     = output.s3_inventory.inventory.consumer_bindings["security-baseline.audit_logging.config_channel_bucket"] == null
+    error_message = "Without an unlocked destination there is no channel bucket for AWS Config."
+  }
 }
 
 run "rejects_unknown_access_purpose" {

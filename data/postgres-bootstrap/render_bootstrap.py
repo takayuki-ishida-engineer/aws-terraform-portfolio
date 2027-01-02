@@ -1,8 +1,8 @@
 """Render the first SQL of a PostgreSQL database: roles, rights and the check of both. Offline, text only.
 
-Who runs it: one operator from the access host, with the service-managed bootstrap secret and verify-full TLS, after an
-approved change. The secret never leaves that session and no application ever reads it. The script can run again without a
-second effect. A later change of a role is a new version of this file, never a manual command.
+Who runs it: one operator with the service-managed bootstrap secret and verify-full TLS, after an approved change. The
+network route is not decided, so running it is on hold (docs/data-services.md, "Who changes what"). The secret never
+leaves that session and no application ever reads it. The script can run again without a second effect. A later change of a role is a new version of this file, never a manual command.
 
   render_bootstrap.py --project <token> --database <name> --auth iam|vault
 

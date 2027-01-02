@@ -490,7 +490,15 @@ class RunTests(unittest.TestCase):
         workspace = Workspace()
         self.addCleanup(workspace.close)
         workspace.use_backend()
-        code, steps, calls, messages = self.operate(workspace, "migrate-state")
+        actual, inputs = subprocess.run, []
+        def capture(argv, *args, **kwargs):
+            if argv[0] == workspace.terraform:
+                inputs.append((next(a for a in argv[1:] if not a.startswith("-chdir=")), kwargs["env"]["TF_INPUT"]))
+            return actual(argv, *args, **kwargs)
+        with guard_patch.object(subprocess, "run", side_effect=capture):
+            code, steps, calls, messages = self.operate(workspace, "migrate-state")
+        # Only the copy itself may ask a question; the following readback may not.
+        self.assertEqual(inputs, [("init", "true"), ("console", "false")])
         self.assertEqual((code, steps), (0, ["init", "console"]))
         self.assertEqual(calls[0], ["init", "-lockfile=readonly", "-backend-config=" + preflight.BACKEND_CONFIG, "-migrate-state"])
         order = [call[1] if call[0] == "aws" else "terraform" for call in workspace.calls()]
@@ -713,7 +721,12 @@ class PublishArtifactTests(unittest.TestCase):
         steps = [c[2] if c[1].startswith("-chdir=") else c[1] for c in workspace.calls() if c[0] == "terraform"]
         self.assertEqual(steps, ["init", "console", "console", "plan", "apply"])
         plan = [c for c in workspace.calls() if c[0] == "terraform" and "plan" in c][0]
-        self.assertIn("-target=module.artifact_bucket", plan)
+        self.assertEqual([a for a in plan if a.startswith("-target=")], ["-target=module.serverless_api.module.artifact_bucket"])
+        # The target is the address in the committed root and stack, not only a name in this script.
+        root = preflight.SERVICES / "serverless-api"
+        self.assertIn('module "serverless_api" {', (root / "main.tf").read_text())
+        self.assertIn("to = module.serverless_api.module.artifact_bucket", " ".join((root / "moved.tf").read_text().split()))
+        self.assertIn('module "artifact_bucket" {', (preflight.REPOSITORY / "infra/stacks/serverless-api/main.tf").read_text())
         upload = [c for c in workspace.calls() if c[1:3] == ["s3api", "put-object"]][0]
         self.assertEqual(upload[upload.index("--bucket") + 1], "acme-dev-s3-artifact")
         self.assertEqual(upload[upload.index("--key") + 1], "lambda/function.zip")
@@ -918,6 +931,9 @@ class GuardContractTests(StateBindingCases, unittest.TestCase):
             guard_observer_fixture(self)
         with self.subTest(path="actual-observer-state-changed"):
             guard_observer_fixture(self, mutate=True)
+        for seconds, accepted in ((1, True), (900, True), (0, False), (901, False), (3600, False)):
+            with self.subTest(path="approval-duration", seconds=seconds):
+                guard_duration_fixture(self, seconds, accepted)
         guard_archive_matrix(self)
         for mode in ("valid", "absent", "serial-changed", "source-mismatch"):
             with self.subTest(path="trusted-network-origin", mode=mode):
@@ -996,6 +1012,24 @@ def guard_fixture_approval(observed, folder):
     path = Path(folder) / "approval.json"
     path.write_text(json.dumps(approval), encoding="utf-8")
     return path, preflight.canonical(approval)
+
+
+def guard_duration_fixture(test, seconds, accepted):
+    """The run-time comparison accepts only an approval that is valid for 1 to 900 seconds."""
+    issued = datetime(2026, 11, 29, 10, 0, tzinfo=timezone.utc)
+    stamp = lambda value: value.strftime("%Y-%m-%dT%H:%M:%SZ")
+    case = StateBindingCases()
+    case.setUp()
+    observed = {k: v for k, v in case.o.items() if k in (*run.BINDING_FIELDS, "operation_id")} | {"purpose": "root"}
+    approval = case.a | {"purpose": "root", "approver": "OFFLINE-FIXTURE", "issued_at": stamp(issued),
+                         "expires_at": stamp(issued + timedelta(seconds=seconds))}
+    call = lambda: run.verify_runtime_binding(approval=approval, anchor=preflight.canonical(approval), observed=observed,
+                                              initial=dict(observed), now=issued)
+    if accepted:
+        test.assertEqual(call(), "STATE_BINDING_VERIFIED")
+    else:
+        with test.assertRaisesRegex(preflight.Rejected, "^approval_duration$"):
+            call()
 
 
 def guard_regression_run(original, *args, **kwargs):

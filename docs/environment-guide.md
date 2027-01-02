@@ -41,4 +41,4 @@ Start with an offline fixture for one feature. Add a dependency to the design on
 
 **Build and review order.** Define the feature and its synthetic inputs first. Check identity, state and network separation next. Trace only the necessary data, application and telemetry dependencies. Check resource limits and cleanup ownership before considering any future live work. Do not infer availability, scale or disaster recovery from a reduced scenario.
 
-See [known limitations](known-limitations.md) for outstanding corrections. No profile in this guide grants permission to deploy or change state.
+See [known limitations](known-limitations.md) for the corrections made since this source and for the open items. No profile in this guide grants permission to deploy or change state.

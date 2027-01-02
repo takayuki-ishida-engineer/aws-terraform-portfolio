@@ -72,7 +72,8 @@ ARTIFACT_FILE = "function/function.zip"
 # Findings expected before the first upload: the version does not exist yet.
 ARTIFACT_PENDING = {"placeholder:artifact_object_version", "local_value_missing:artifact_object_version"}
 # Targeted bootstrap is not an authorization for a whole-root apply.
-ARTIFACT_ADDRESSES = frozenset("module.artifact_bucket." + name for name in (
+ARTIFACT_TARGET = "module.serverless_api.module.artifact_bucket"
+ARTIFACT_ADDRESSES = frozenset(ARTIFACT_TARGET + "." + name for name in (
     "aws_s3_bucket.this", "aws_s3_bucket_ownership_controls.this", "aws_s3_bucket_policy.this",
     "aws_s3_bucket_public_access_block.this", "aws_s3_bucket_server_side_encryption_configuration.this",
     "aws_s3_bucket_versioning.this"))
@@ -84,6 +85,7 @@ BINDING_FIELDS = ("root", "action", "scope", "backend_kind", "backend_identity",
                   "state_presence", "state_lineage", "state_serial", "plan_sha256",
                   "effective_input_sha256", "provider_lock_sha256", "source_commit",
                   "source_tree", "addresses_sha256")
+MAX_APPROVAL_SECONDS = 900
 
 
 @contextmanager
@@ -396,6 +398,9 @@ def verify_runtime_binding(*, approval, anchor, observed, initial, now):
     match = preflight.verify_plan_binding(catalog=catalog, catalog_digest=preflight.ROOT_CATALOG_CANONICAL_SHA256,
                                          approval=approval, expected_approval_digest=anchor, observed=actual, now=now)
     preflight.require(match == "STATE_BINDING_MATCH", "state_binding_comparison_failed")
+    # AGENTS.md: an approval that starts a real operation is valid for 1 to 900 seconds.
+    lifetime = preflight.timestamp(approval["expires_at"]) - preflight.timestamp(approval["issued_at"])
+    preflight.require(1 <= lifetime.total_seconds() <= MAX_APPROVAL_SECONDS, "approval_duration")
     return "STATE_BINDING_VERIFIED"
 
 
@@ -423,9 +428,12 @@ def authorize_saved_plan(root_name, root, action, plan, terraform, aws, env, con
     return observed | {"approval_expires_at": preflight.timestamp(approval["expires_at"])}
 
 
-def terraform_step(terraform, root, arguments, env, *, pass_fds=()):
+def terraform_step(terraform, root, arguments, env, *, pass_fds=(), interactive=False):
+    clean = preflight.terraform_environment(root, env)
+    if interactive:  # only the State migration: Terraform itself asks before it copies
+        clean["TF_INPUT"] = "true"
     process = subprocess.run([terraform, "-chdir=" + str(root)] + arguments,
-                             env=preflight.terraform_environment(root, env), check=False, pass_fds=pass_fds)
+                             env=clean, check=False, pass_fds=pass_fds)
     if process.returncode != 0:
         raise preflight.PreflightError("terraform_failed:" + arguments[0])
 
@@ -459,7 +467,7 @@ def migrate_state(root_name, root, terraform, aws, environment, out, backend):
         return 1
     preflight.require(preflight.pre_init_backend(root_name, root) == backend, "plan_lock_scope_changed")
     terraform_step(terraform, root, ["init", "-lockfile=readonly", "-backend-config=" + preflight.BACKEND_CONFIG,
-                                     "-migrate-state"], environment)
+                                     "-migrate-state"], environment, interactive=True)
     report = preflight.preflight(root_name, terraform, aws, live=True, services=root.parent, env=environment, root=root)
     out(("Migrated; preflight passed for " if report["status"] == "passed" else "Migrated; preflight failed for ")
         + root_name + ": " + ", ".join(report["findings"]))
@@ -482,7 +490,7 @@ def publish_artifact(root, terraform, aws, environment, confirm, out, backend, d
     scope = locked_plan_scope("serverless-api", root, backend, environment)
     with private_plan(directory, "artifact-bootstrap") as plan:
         process = subprocess.run([terraform, "-chdir=" + str(root), "plan", "-input=false", "-detailed-exitcode",
-                                  "-target=module.artifact_bucket", "-out=" + str(plan)],
+                                  "-target=" + ARTIFACT_TARGET, "-out=" + str(plan)],
                                  env=preflight.terraform_environment(root, environment), check=False)
         if process.returncode not in (0, 2):
             raise preflight.PreflightError("terraform_failed:plan")
@@ -569,7 +577,7 @@ def run_guarded(root_name, root, command, terraform, aws, services, environment,
 
 # The reviewed infrastructure snapshot contains only the bounded synthetic
 # fixtures for this route. A change to the snapshot requires a new readback.
-OFFLINE_INFRA_TREE = "9c9fc4b3adab5ae8de4debe486309bb4e8aac050"
+OFFLINE_INFRA_TREE = "9b9a362512e10b7528b8725508d153a2eaaf8747"
 OFFLINE_CASES = {"canonical_local_draft_scope", "wrong_environment_refused"}
 
 

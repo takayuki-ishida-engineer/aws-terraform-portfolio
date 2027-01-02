@@ -90,6 +90,11 @@ def holding(table):
     return {row.get("operation") for _, row in table.rows("HOLD")}
 
 
+def held(incident, holds):
+    """True while an operation of this incident still has a hold. Such an incident is never closed."""
+    return not set(incident["operations"]).isdisjoint(holds)
+
+
 def statement_errors(row, plan, finished_at, person, approvers):
     """Why the statement of a person permits no prepared release.
 

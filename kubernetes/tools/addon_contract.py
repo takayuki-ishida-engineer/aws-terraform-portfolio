@@ -1,13 +1,15 @@
 """Compare an add-on with its contract (kubernetes/addons/contracts.json). Offline: JSON in, findings out, exit code 3.
 
-  addon_contract.py rendered <add-on> <manifests.json>   reviewed render of the locked chart, before it is committed
-  addon_contract.py ready <add-on> <readback.json>       cluster readback, before the next step of a bootstrap
-  addon_contract.py leftovers <readback.json>            after the removal of an application or of the Argo CD capability
+  addon_contract.py rendered <add-on> <manifests.json> <ECR host>   reviewed render of the locked chart, before it is committed
+  addon_contract.py ready <add-on> <readback.json>                  cluster readback, before the next step of a bootstrap
+  addon_contract.py leftovers <readback.json>                       after the removal of the Argo CD capability
 
 Rendered: no hook, only images of the private registry with a digest, no forbidden text, custom resource definitions only in
 their own bundle, no write rights outside the own namespace, leases by exact name, verified TLS between API server, metrics
-server and kubelet. Ready: anything unknown or unread is not ready. Leftovers: a deleted capability is no clean removal
-while an Application, a finalizer or a resource of the project is left (delete_propagation_policy RETAIN).
+server and kubelet. The registry comes from the caller, never from the file under review. Ready: anything unknown or unread
+is not ready. Leftovers: a deleted capability is no clean removal while an Application, a finalizer or a resource of the
+project is left (delete_propagation_policy RETAIN). While the capability is not deleted, or its state is unknown, this is a
+finding too. A check before its deletion therefore expects exactly capability_not_deleted and its access entry.
 """
 import json
 from pathlib import Path
@@ -16,12 +18,15 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = json.loads((ROOT / "kubernetes/addons/contracts.json").read_text(encoding="utf-8"))
-RUNTIME = {"kube-system", "istio-system"}
+REGISTRY = json.loads((ROOT / "kubernetes/images.lock.json").read_text(encoding="utf-8"))["registry"]["host"]
+PRIVATE = re.compile("[0-9]{12}".join(map(re.escape, REGISTRY.split("${account_id}"))))
 WRITES = {"create", "delete", "deletecollection", "patch", "update", "*"}
 
 
 def pod_specs(item):
     spec = item.get("spec", {})
+    if item["kind"] == "Pod":
+        yield spec
     for path in (("template", "spec"), ("jobTemplate", "spec", "template", "spec")):
         inner = spec
         for name in path:
@@ -33,6 +38,8 @@ def pod_specs(item):
 def rendered(name, items, registry):
     contract, found = CONTRACTS["addons"][name], []
     own = contract["namespace"]
+    if not PRIVATE.fullmatch(registry):
+        raise ValueError("registry: the host of the private registry is needed")
     for item in items:
         label = f"{item['kind']}/{item['metadata']['name']}"
         if any(key.startswith("helm.sh/hook") for key in item["metadata"].get("annotations", {})):
@@ -45,7 +52,7 @@ def rendered(name, items, registry):
             for container in spec.get("containers", []) + spec.get("initContainers", []):
                 if not (container["image"].startswith(registry + "/") and re.search(r"@sha256:[0-9a-f]{64}$", container["image"])):
                     found.append("image:" + container["image"])
-        if item["kind"] == "ClusterRole" or (item["kind"] == "Role" and item["metadata"].get("namespace") in RUNTIME - {own}):
+        if item["kind"] == "ClusterRole" or (item["kind"] == "Role" and item["metadata"].get("namespace") != own):
             for rule in item.get("rules", []):
                 writes = WRITES & set(rule["verbs"])
                 if writes and ({"secrets", "*", "pods/exec"} & set(rule.get("resources", [])) or "leases" in rule.get("resources", []) or item["kind"] == "Role"):
@@ -85,7 +92,9 @@ def leftovers(state):
     found = ["application:" + row for row in state["applications"]] + ["project:" + row for row in state["projects"]] + ["resource:" + row for row in state["resources"]]
     if found and state["capability"] == "DELETED":
         found.append("capability_deleted_before_the_cleanup")
-    if state["capability"] == "DELETED" and state["access_entry"]:
+    if state["capability"] != "DELETED":
+        found.append("capability_not_deleted")
+    if state["access_entry"] is not None:
         found.append("access_entry_of_the_capability")
     return found
 
@@ -96,7 +105,7 @@ def main(arguments):
         found = leftovers(json.loads(Path(rest[0]).read_text(encoding="utf-8")))
     else:
         data = json.loads(Path(rest[1]).read_text(encoding="utf-8"))
-        found = rendered(rest[0], data["items"], data["registry"]) if kind == "rendered" else ready(rest[0], data)
+        found = rendered(rest[0], data["items"], rest[2]) if kind == "rendered" else ready(rest[0], data)
     print(json.dumps({"check": kind, "findings": found}, indent=1))
     return 3 if found else 0
 

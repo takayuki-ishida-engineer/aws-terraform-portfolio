@@ -22,6 +22,12 @@ class ConnectionTests(unittest.TestCase):
         self.assertTrue(self.changed(MESH, "/ns/${project}-ingress/sa/${project}-gateway", "/ns/*/sa/*"))
         self.assertTrue(self.changed(MESH, "- \"${project}-ingress/${project}-backend\"", "- mesh"))
         self.assertTrue(self.changed(MESH, "- \"8080\"", "- \"*\""))
+        dbt = "kubernetes/apps/data-workloads/dbt-cronjob.template.yaml"
+        for port in (53, 443, 15012):
+            with self.subTest(added=port):
+                self.assertEqual(self.changed(dbt, "          port: 5439", f"          port: 5439\n        - protocol: TCP\n          port: {port}"),
+                                 [f"data-workloads: egress ports missing [] extra [{port}]"])
+        self.assertEqual(self.changed(dbt, "        - protocol: TCP\n          port: 443\n", ""), ["data-workloads: egress ports missing [443] extra []"])
 
     def test_an_optional_connection_opens_its_port_only(self):
         self.assertTrue(self.changed("kubernetes/apps/sample-api/components/streaming/networkpolicy.yaml", "port: 9098", "port: 9092"))

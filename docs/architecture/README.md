@@ -1,6 +1,6 @@
 # Reading the target architecture
 
-Start with [the request paths](../../README.md#architecture) and follow the [request example](../production.md#follow-a-request-through-the-target-design). The reference is [commit 418f5407](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351). It includes inactive configurations and templates. The [known limitations](../known-limitations.md) describe 227 outstanding correction groups. No live deployment or complete system verification is claimed.
+Start with [the request paths](../../README.md#architecture) and follow the [request example](../production.md#follow-a-request-through-the-target-design). The reference is [commit 418f5407](https://github.com/takayuki-ishida-engineer/aws-terraform-portfolio/tree/418f540774234c9537ca696085c1a0723c119351). It includes inactive configurations and templates. The [known limitations](../known-limitations.md) describe 227 correction groups and which of them were corrected later. No live deployment or complete system verification is claimed.
 
 | Table | What to look up |
 |---|---|

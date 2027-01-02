@@ -166,6 +166,25 @@ class TableTest(unittest.TestCase):
             expected_row = {**row, "previous": None, "refused": {**row["refused"], version: "OD-BACK-1"}}
             self.assertEqual(updates.load(restored[updates.TABLE])["dependencies"][name], expected_row)
 
+    def test_a_digest_inside_a_place_moves_forward_and_back(self):
+        """Some charts pin an image by version and digest in one place. That place follows the new digest as well."""
+        pinned = {name: row for name, row in self.table["dependencies"].items()
+                  if any(updates.HEX.search(place) for place in row["places"])}
+        self.assertIn("chart nri-bundle", pinned)
+        for name, row in pinned.items():
+            with self.subTest(name):
+                old, (digests, _) = updates.values(row), updates.needs(self.files, self.table, name)
+                self.assertLessEqual({digest for place in row["places"] for digest in updates.HEX.findall(place)}, digests)
+                named = {digest: f"{index:064x}" for index, digest in enumerate(sorted(digests), 1)}
+                new = {**old, "version": old["version"].rsplit(".", 1)[0] + ".9999"}
+                files = {**self.files, **updates.synchronize(self.files, self.table, name, new, named, {})}
+                table = updates.load(files[updates.TABLE])
+                moved = table["dependencies"][name]
+                self.assertEqual(updates.check_places(updates.current(files, table), {"dependencies": {name: moved}}, {}), [])
+                files.update(updates.synchronize(files, table, name, old, moved["previous"]["digests"], {}, "OD-BACK-1"))
+                self.assertEqual([file for file, text in files.items() if text != self.files[file]], [updates.TABLE])
+                self.assertEqual(updates.load(files[updates.TABLE])["dependencies"][name]["places"], row["places"])
+
 
 class CheckTest(unittest.TestCase):
     def setUp(self):

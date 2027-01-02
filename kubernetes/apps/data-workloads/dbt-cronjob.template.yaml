@@ -89,7 +89,16 @@ spec:
               image: "${dbt_image}"
               # Pass 11: images/dbt/Dockerfile copies the project to /opt/warehouse (its
               # WORKDIR); the pass 9 value /app did not exist in the image.
-              args: ["build", "--profiles-dir", "/etc/dbt", "--project-dir", "/opt/warehouse", "--fail-fast"]
+              # --vars: the models have no default for these four names (data/dbt/models).
+              args:
+                - build
+                - --profiles-dir
+                - /etc/dbt
+                - --project-dir
+                - /opt/warehouse
+                - --fail-fast
+                - --vars
+                - '{"warehouse_input_database": "${warehouse_input_database}", "warehouse_input_schema": "${warehouse_input_schema}", "warehouse_input_table": "${warehouse_input_table}", "warehouse_projection_columns": ${warehouse_projection_columns}}'
               env:
                 - name: DBT_TARGET_PATH
                   value: /tmp/target

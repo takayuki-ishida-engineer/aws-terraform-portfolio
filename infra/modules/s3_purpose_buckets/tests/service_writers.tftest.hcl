@@ -44,6 +44,40 @@ run "each_service_writes_only_its_prefix" {
   }
 }
 
+run "audit_readers_see_the_records_of_this_account_only" {
+  command = plan
+  variables {
+    buckets = {
+      audit = {
+        kms_key_arn = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000001"
+        readers     = ["arn:aws:iam::000000000000:role/test-prod-role-investigator"]
+      }
+      app-data = {
+        kms_key_arn = "arn:aws:kms:ca-central-1:000000000000:key/00000000-0000-0000-0000-000000000002"
+        readers     = ["arn:aws:iam::000000000000:role/test-prod-role-app"]
+      }
+    }
+  }
+  assert {
+    condition = one([for s in data.aws_iam_policy_document.this["audit"].statement : join(",", concat(sort(s.actions), sort(s.resources))) if s.sid == "AllowNamedReaders"]) == join(",", [
+      "s3:GetObject", "s3:GetObjectVersion", "arn:aws:s3:::test-prod-s3-audit/AWSLogs/000000000000/*",
+    ])
+    error_message = "A reader of the audit bucket reads the records of this account only."
+  }
+  assert {
+    condition = one([for s in data.aws_iam_policy_document.this["audit"].statement : join(",", concat(sort(s.actions), sort(s.resources), [one(s.condition).variable], one(s.condition).values)) if s.sid == "AllowNamedReadersList"]) == join(",", [
+      "s3:ListBucket", "arn:aws:s3:::test-prod-s3-audit", "s3:prefix", "AWSLogs/000000000000/*",
+    ])
+    error_message = "A reader of the audit bucket lists the records of this account only."
+  }
+  assert {
+    condition = one([for s in data.aws_iam_policy_document.this["app-data"].statement : join(",", concat(sort(s.actions), sort(s.resources))) if startswith(s.sid, "AllowNamedReaders")]) == join(",", [
+      "s3:GetObject", "s3:GetObjectVersion", "s3:ListBucket", "arn:aws:s3:::test-prod-s3-app-data", "arn:aws:s3:::test-prod-s3-app-data/*",
+    ])
+    error_message = "Readers of the other buckets keep one statement."
+  }
+}
+
 run "nobody_removes_or_replaces_records" {
   command = plan
   assert {

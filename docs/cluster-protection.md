@@ -47,10 +47,12 @@ either the marker or an `app` change blocks those connections.
 `kubernetes/addons/contracts.json` holds one contract per add-on: writer, namespace, identity, definitions, leases, storage
 and readiness. The tool `kubernetes/tools/addon_contract.py` compares
 
-- a render of the locked chart before it is committed (no hook, digest pins of the private registry, no insecure TLS flag),
+- a render of the locked chart before it is committed (no hook, digest pins of the private registry that the caller names, no
+  write right in another namespace, no insecure TLS flag),
 - the readback of the cluster before the next bootstrap step (anything unread is not ready),
 - the leftovers after a removal. Order: Applications, finalizers, leftovers, capability, access entry. A deleted capability
-  alone is not a finished cleanup, because EKS keeps all objects and the access entry.
+  alone is not a finished cleanup, because EKS keeps all objects and the access entry. Any other state of the capability is
+  a finding too. Before its deletion exactly `capability_not_deleted` and its access entry are expected.
 
 Alertmanager is ephemeral: silences are lost with the Pod. Managed Prometheus stores metrics only and replaces neither
 silences nor the state of Grafana.
@@ -60,6 +62,10 @@ silences nor the state of Grafana.
 `infra/catalog/cluster-profiles.json` gives Helm values, manifests and policy bundles the same profile as Terraform. The
 strict profile needs a customer managed key for Kubernetes Secrets, signature verification and the goal of NetworkPolicy
 enforcement. The goal is recorded as open while the effective contract is `np1-v5`.
+
+PROD accepts the strict profile only. Its `platform` root therefore needs two external inputs from the kms root:
+`cluster_kms_key_arn` (key `eks-secrets`) and `cluster_log_kms_key_arn` (key `logs`). Without them the plan stops. The key for
+Secrets belongs to a new cluster: on an existing one EKS can add it but never take it back or change it.
 
 ## Open points
 

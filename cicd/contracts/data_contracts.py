@@ -129,12 +129,24 @@ def record(rules, topic_format, consumer, payload):
     return value
 
 
+def listed(value):
+    """An IAM element as a list. A statement without it (NotAction, NotResource) is not one that these rules can read."""
+    values = [value] if isinstance(value, str) else value
+    need(isinstance(values, list) and values and all(isinstance(item, str) and item for item in values), "STATEMENT_FORM")
+    return values
+
+
+def covers(pattern, text):
+    """IAM wildcards: * for any text, ? for one character."""
+    return re.fullmatch(re.escape(pattern).replace(r"\*", ".*").replace(r"\?", "."), text, re.S) is not None
+
+
 def stream_role(statements):
     """No transaction right, no wildcard and no write to the registry in a consumer role."""
     for row in statements:
-        for action in row["Action"]:
-            need("*" not in action and "TransactionalId" not in action, "TRANSACTION_OR_WILDCARD_RIGHT")
-            need(not re.match(r"glue:(Register|Put|Update|Delete|Create)", action), "REGISTRY_WRITE_RIGHT")
+        for action in map(str.lower, listed(row.get("Action"))):
+            need("*" not in action and "?" not in action and "transactionalid" not in action, "TRANSACTION_OR_WILDCARD_RIGHT")
+            need(not re.match(r"glue:(register|put|update|delete|create)", action), "REGISTRY_WRITE_RIGHT")
 
 
 # --- EMR Serverless, Redshift Serverless, OpenSearch, MWAA --------------------------------------------------------------
@@ -149,14 +161,24 @@ def spark_application(rules, application):
 def warehouse_caller(rules, statements, region, keys):
     """The role that creates or changes the namespace: exact key rights through the service, grants only for AWS resources."""
     rule = rules["redshift_serverless"]
+    wanted = {action.lower() for action in rule["caller_actions"]}
     for part in ("namespace_key", "admin_secret_key"):
-        key, via = keys[rule[part]["domain"]], f"{rule[part]['service']}.{region}.amazonaws.com"
-        mine = [row for row in statements if row["Resource"] == [key]]
-        need({action for row in mine for action in row["Action"]} == set(rule["caller_actions"]), f"CALLER_ACTIONS:{part}")
-        for row in mine:
+        key, via, granted = keys[rule[part]["domain"]], f"{rule[part]['service']}.{region}.amazonaws.com", set()
+        for row in statements:
+            actions, resources = {action.lower() for action in listed(row.get("Action"))}, listed(row.get("Resource"))
+            rights = {action for action in actions if action.startswith("kms:") or any(covers(action, one) for one in wanted)}
+            if not rights or not any(covers(resource, key) for resource in resources):
+                continue
+            if row.get("Effect") == "Deny":
+                need(not any(covers(action, one) for action in rights for one in wanted), f"CALLER_ACTIONS:{part}")
+                continue
+            need(row.get("Effect") == "Allow" and rights <= wanted, f"CALLER_ACTIONS:{part}")
+            need(set(resources) <= set(keys.values()), f"CALLER_RESOURCE:{part}")
             condition = row.get("Condition", {})
-            need(row["Action"] == ["kms:DescribeKey"] or condition.get("StringEquals", {}).get("kms:ViaService") == via, f"CALLER_SERVICE:{part}")
-            need("kms:CreateGrant" not in row["Action"] or condition.get("Bool", {}).get("kms:GrantIsForAWSResource") == "true", f"CALLER_GRANT:{part}")
+            need(rights == {"kms:describekey"} or condition.get("StringEquals", {}).get("kms:ViaService") == via, f"CALLER_SERVICE:{part}")
+            need("kms:creategrant" not in rights or condition.get("Bool", {}).get("kms:GrantIsForAWSResource") == "true", f"CALLER_GRANT:{part}")
+            granted |= rights
+        need(granted == wanted, f"CALLER_ACTIONS:{part}")
 
 
 def search_restore(request, existing_indexes):

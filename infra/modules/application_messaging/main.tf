@@ -15,6 +15,7 @@ locals {
   topic    = "arn:aws:sns:${local.base}:${local.prefix}-sns-${var.purpose}"
   names    = { for k in keys(var.queues) : k => "${local.prefix}-sqs-${k}" }
   schedule = "${local.prefix}-role-schedule-${var.purpose}"
+  group    = "${local.prefix}-schedule-app-${var.purpose}"
 }
 
 resource "aws_sns_topic" "this" {
@@ -86,6 +87,23 @@ resource "aws_sqs_queue_policy" "this" {
   })
 }
 
+# A message that the topic could not deliver goes to the dead letters. That needs the consent of this queue.
+resource "aws_sqs_queue_policy" "subscription_failure" {
+  for_each  = { for k, q in var.queues : k => q if q.filter != null }
+  queue_url = aws_sqs_queue.dead_letters[each.key].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "OwnTopicFailures"
+      Effect    = "Allow"
+      Principal = { Service = "sns.amazonaws.com" }
+      Action    = "sqs:SendMessage"
+      Resource  = "arn:aws:sqs:${local.base}:${local.names[each.key]}-dlq"
+      Condition = { ArnEquals = { "aws:SourceArn" = local.topic } }
+    }]
+  })
+}
+
 resource "aws_sns_topic_subscription" "this" {
   for_each             = { for k, q in var.queues : k => q if q.filter != null }
   topic_arn            = aws_sns_topic.this.arn
@@ -94,9 +112,16 @@ resource "aws_sns_topic_subscription" "this" {
   raw_message_delivery = true
   filter_policy        = each.value.filter
   redrive_policy       = jsonencode({ deadLetterTargetArn = aws_sqs_queue.dead_letters[each.key].arn })
+  depends_on           = [aws_sqs_queue_policy.subscription_failure]
 }
 
 # --- Schedules ------------------------------------------------------------------------------
+
+# The scheduler names the group, never a single schedule, when it assumes the role.
+resource "aws_scheduler_schedule_group" "jobs" {
+  name = local.group
+  tags = { Name = local.group, service = "schedule" }
+}
 
 resource "aws_iam_role" "schedule" {
   name                 = local.schedule
@@ -108,7 +133,7 @@ resource "aws_iam_role" "schedule" {
       Effect    = "Allow"
       Action    = "sts:AssumeRole"
       Principal = { Service = "scheduler.amazonaws.com" }
-      Condition = { StringEquals = { "aws:SourceAccount" = var.scope.account_id }, ArnLike = { "aws:SourceArn" = "arn:aws:scheduler:${local.base}:schedule/default/${local.prefix}-schedule-${var.purpose}-*" } }
+      Condition = { StringEquals = { "aws:SourceAccount" = var.scope.account_id }, ArnEquals = { "aws:SourceArn" = "arn:aws:scheduler:${local.base}:schedule-group/${local.group}" } }
     }]
   })
   tags = { Name = local.schedule, service = "role" }
@@ -129,6 +154,7 @@ resource "aws_iam_role_policy" "schedule" {
 resource "aws_scheduler_schedule" "this" {
   for_each                     = var.schedules
   name                         = "${local.prefix}-schedule-${var.purpose}-${each.key}"
+  group_name                   = aws_scheduler_schedule_group.jobs.name
   schedule_expression          = each.value.expression
   schedule_expression_timezone = each.value.timezone
   state                        = var.enabled ? "ENABLED" : "DISABLED"

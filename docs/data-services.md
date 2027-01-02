@@ -181,8 +181,10 @@ independent review and the applicable Owner decisions. No review pin authorizes 
 
 ## Who changes what
 
-- **Database roles**: `data/postgres-bootstrap/render_bootstrap.py` prints the SQL. One operator runs it through
-  the port forwarding of the access host (profile `Portfolio-Host-Access`) with the bootstrap secret. Applications sign in with IAM or a Vault role and never read that secret.
+- **Database roles**: `data/postgres-bootstrap/render_bootstrap.py` prints the SQL. Running it is on hold: the access host
+  reaches port 443 only and the database admits port 5432 from the cluster nodes only, so no reviewed route for the operator
+  exists yet. Once it does, one operator runs the SQL with the bootstrap secret. Applications sign in with IAM or a Vault role
+  and never read that secret.
 - **Application rights**: the input `data_access` of the identity in `platform-addons` names object prefixes, topics, queues
   and notification topics. The output `access` of the messaging module has the same shape. The search domain grants a role in
   its own policy. A NetworkPolicy is added with the component `streaming` of the application.

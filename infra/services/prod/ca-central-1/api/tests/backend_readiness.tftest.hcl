@@ -75,6 +75,25 @@ run "inactive_link_with_one_zone_blocks" {
   }
 }
 
+run "expired_certificate_blocks" {
+  command = plan
+  variables {
+    certificate_ref = {
+      status            = "READY"
+      section           = "backend-client"
+      certificate_arn   = "arn:aws:acm:ca-central-1:000000000000:certificate/00000000-0000-0000-0000-000000000004"
+      parameter_name    = "/fixture/prod/ca-central-1/pki/backend-client-certificate-arn"
+      parameter_version = 2
+      receipt_sha256    = "1111111111111111111111111111111111111111111111111111111111111111"
+      not_after         = "2027-01-04T09:10:00Z"
+    }
+  }
+  assert {
+    condition     = output.backend_ready.status == "BLOCKED" && join(",", output.backend_ready.problems) == "CERTIFICATE_EXPIRED_OR_TIME_UNKNOWN"
+    error_message = "A certificate that ends at the time of the readback opens no path."
+  }
+}
+
 run "old_readback_is_refused" {
   command = plan
   variables {

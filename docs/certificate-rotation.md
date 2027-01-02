@@ -33,7 +33,8 @@ change or delete, and each receipt names the digest of the one before it. The ol
 A daily run compares receipts, certificates and parameters. A crash between an effect and its receipt, a manual change, an
 unknown certificate with the tags of the rotation and an early expiry raise an alarm. Nothing is repaired by itself. The
 same operation with a new approval finds a finished effect and only adds the receipt. An unknown certificate is removed
-with `CERT-RETIRE` and step `orphan`: its tags, its fingerprint and its use are checked, never the tag alone.
+with `CERT-RETIRE` and step `orphan`: its tags, its fingerprint, its use and the reference parameter are checked, never the
+tag alone. A certificate that the parameter names stays.
 
 ## Origin switch and rollback
 

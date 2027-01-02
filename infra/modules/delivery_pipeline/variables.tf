@@ -51,7 +51,7 @@ variable "github_oidc" {
 }
 
 variable "ecr_repository_arns" {
-  description = "ECR repositories the publish role may push to (registry root outputs). Pull-only actions are added for verification by CodeBuild."
+  description = "ECR repositories of the publish role (registry root outputs). It pushes in DEV only and reads in STG and PROD, where the promote role is the one writer. Pull-only actions are added for verification by CodeBuild."
   type        = list(string)
   validation {
     condition     = alltrue([for a in var.ecr_repository_arns : can(regex("^arn:aws:ecr:[a-z]{2}(-[a-z]+)+-[0-9]:[0-9]{12}:repository/[a-z0-9][a-z0-9._/-]*$", a)) && split(":", a)[4] == var.expected_scope.account_id])

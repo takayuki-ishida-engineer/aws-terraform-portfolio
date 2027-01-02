@@ -8,12 +8,14 @@ request that would add this right for one key. Without the key, everything encry
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 import sys
 
 # Everything that stays encrypted with a key after nobody writes with it any more.
 DEPENDENCIES = ("recovery_points", "bucket_object_versions", "volumes", "snapshots", "databases", "tables", "streams", "waiting_messages", "secrets", "parameters",
                 "log_groups", "images", "indexes", "grants")
 UNUSED_DAYS = 90
+KEY = re.compile(r"arn:aws:kms:[a-z]{2}(?:-[a-z]+)+-[0-9]:[0-9]{12}:key/(?:mrk-[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})")
 
 
 def verdict(inventory, now):
@@ -23,13 +25,17 @@ def verdict(inventory, now):
     age = now - datetime.fromisoformat(inventory["read_at"].replace("Z", "+00:00"))
     if not timedelta(0) <= age <= timedelta(hours=24):
         reasons.append("old_inventory")
+    if not isinstance(inventory["key_arn"], str) or not KEY.fullmatch(inventory["key_arn"]):
+        reasons.append("unknown:key_arn")
     for name in DEPENDENCIES:
         count = inventory["dependencies"][name]
         if type(count) is not int or count < 0:
             reasons.append("unknown:" + name)
         elif count:
             reasons.append(f"in_use:{name}:{count}")
-    if inventory["aliases"]:
+    if not isinstance(inventory["aliases"], list):
+        reasons.append("unknown:aliases")
+    elif inventory["aliases"]:
         reasons.append("alias_present")
     if inventory["last_use"] is None or now - datetime.fromisoformat(inventory["last_use"].replace("Z", "+00:00")) < timedelta(days=UNUSED_DAYS):
         reasons.append("used_or_unknown_in_the_last_90_days")

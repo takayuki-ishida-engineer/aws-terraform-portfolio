@@ -95,6 +95,13 @@ def partial(metadata):
     return json.dumps({"kind": "PartialObjectMetadata", "apiVersion": "meta.k8s.io/v1", "metadata": metadata}).encode()
 
 
+def missing_secret(name, **change):
+    """The API server's own answer for a Secret that does not exist."""
+    details = {"name": name, "kind": "secrets", **change}
+    return 404, json.dumps({"kind": "Status", "apiVersion": "v1", "status": "Failure", "reason": "NotFound",
+                            "code": 404, "details": details}).encode()
+
+
 SECRET_PATH = re.compile(r"/api/v1/namespaces/([a-z0-9.-]+)/secrets/([a-z0-9.-]+)")
 
 
@@ -152,7 +159,7 @@ class FakeCluster:
         stored = self.objects.get(name)
         if request["method"] == "GET":
             if stored is None:
-                return 404, b'{"kind":"Status","code":404}'
+                return missing_secret(name)
             if request["headers"].get("Accept") != k8s_runtime_transport.METADATA_ACCEPT:
                 full = {"kind": "Secret", "apiVersion": "v1", "metadata": stored, "type": "Opaque",
                         "data": {"tls.key": ENCODED_MARKER}}
@@ -315,6 +322,10 @@ def scenario_secret_requests(case, mods):
 
 def scenario_secret_responses(case, mods):
     t = mods.transport
+    case.assertIsNone(t.validate_metadata_response(IDS[0], *missing_secret(CACERTS)))
+    for answer in ((404, b""), (404, b"404 page not found"), (404, b'{"kind":"Status","code":404}'),
+                   missing_secret(WEBHOOK), missing_secret(CACERTS, kind="services"), missing_secret(CACERTS, group="other")):
+        case.assertEqual(code_of(lambda: t.validate_metadata_response(IDS[0], *answer), mods), "not_found_untrusted")
     stored = dict(secret_metadata(CACERTS, uid(9)), annotations={"example.com/note": VALUE_MARKER})
     metadata = t.validate_metadata_response(IDS[0], 200, partial(stored))
     case.assertEqual(set(metadata), {"name", "namespace", "uid", "labels", "managedFields", "resourceVersion"})
@@ -415,7 +426,7 @@ def scenario_register_failures(case, mods):
         assert_no_value(case, env, result)
     with env_for(mods) as env:
         applied = []
-        env.cluster.hooks[("GET", WEBHOOK)] = lambda request: (404, b"") if applied else None
+        env.cluster.hooks[("GET", WEBHOOK)] = lambda request: missing_secret(WEBHOOK) if applied else None
         env.cluster.hooks[("GET", GATEWAY)] = lambda request: (403, b"") if applied else None
 
         def apply_with_foreign(plan):
@@ -532,7 +543,8 @@ def scenario_register_claimed_ownership(case, mods):
 
 
 def scenario_register_precondition_unreadable(case, mods):
-    answers = [lambda request: (403, b""), lambda request: (500, b""), timeout, lambda request: (200, b"{not json"),
+    answers = [lambda request: (404, b""), lambda request: missing_secret(GATEWAY),
+               lambda request: (403, b""), lambda request: (500, b""), timeout, lambda request: (200, b"{not json"),
                lambda request: (200, partial({"name": CLIENT_CA, "namespace": "acme-ingress", "uid": "bad"}))]
     for answer in answers:
         with env_for(mods) as env:
@@ -1020,7 +1032,7 @@ def scenario_cleanup_delete_errors(case, mods):
 
 
 def scenario_cleanup_get_errors(case, mods):
-    for status, reason in ((403, "forbidden"), (500, "unexpected_status")):
+    for status, reason in ((404, "not_found_untrusted"), (403, "forbidden"), (500, "unexpected_status")):
         env, _ = hook_case(case, mods, "GET", lambda request, status=status: (status, b""), reason)
         case.assertEqual([r for r in env.deletes() if GATEWAY in r["path"]], [])
     hook_case(case, mods, "GET", timeout, "transport_timeout")
@@ -1048,7 +1060,9 @@ def scenario_cleanup_still_present(case, mods):
 
 
 def scenario_cleanup_confirm_errors(case, mods):
-    for answer, reason in ((lambda: (403, b""), "forbidden"), (lambda: (500, b""), "unexpected_status"),
+    for answer, reason in ((lambda: (404, b""), "not_found_untrusted"),
+                           (lambda: missing_secret(CLIENT_CA), "not_found_untrusted"),
+                           (lambda: (403, b""), "forbidden"), (lambda: (500, b""), "unexpected_status"),
                            (lambda: timeout(None), "transport_timeout")):
         with env_for(mods) as env:
             registered(env)

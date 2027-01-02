@@ -40,6 +40,7 @@ locals {
     try(var.backend_readback.vpc_link_id == module.rest_private_integration["this"].vpc_link_id, true) ? "" : "OTHER_VPC_LINK",
     alltrue([for zone in ["cac1-az1", "cac1-az2"] : lookup(var.backend_readback.healthy_targets_by_zone, zone, 0) >= 1]) ? "" : "ZONE_WITHOUT_HEALTHY_TARGET",
     try(var.backend_readback.certificate_receipt == var.certificate_ref.receipt_sha256, false) ? "" : "CERTIFICATE_REFERENCE_MISSING_OR_OTHER",
+    try(timecmp(var.backend_readback.evaluated_at, var.certificate_ref.not_after) < 0, false) ? "" : "CERTIFICATE_EXPIRED_OR_TIME_UNKNOWN",
   ])
 }
 

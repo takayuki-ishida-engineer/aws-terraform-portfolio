@@ -110,7 +110,8 @@ PREREQUISITES = {
                 "an approved way for the operator to act as the binding-writer ServiceAccount"],
 }
 READINESS = {
-    "namespaces": ["both Namespaces Active with the restricted Pod Security and istio.io/rev labels"],
+    "namespaces": ["both Namespaces Active with the restricted Pod Security labels",
+                   "istio.io/rev label on <project>-ingress only"],
     "base": ["15 Istio CRDs Established and NamesAccepted", "istiod-default-validator present"],
     "controller": ["2 CRDs Established", "Deployment Available with the locked image digest",
                    "webhook Service has a ready endpoint on 9443", "ServiceAccount IRSA annotation equals role_arn"],
@@ -122,7 +123,8 @@ READINESS = {
     "admission": ["policy type checking without warnings, bindings Deny",
                   "server-side dry-run: a TargetGroupBinding in <project>-app and a LoadBalancer Service in "
                   "<project>-ingress are both refused by the policies"],
-    "binding_writer": ["3 objects present", "writer RBAC: create targetgroupbindings yes, other verbs and names no"],
+    "binding_writer": ["3 objects present", "writer RBAC: create targetgroupbindings; get, update, patch and delete only "
+                       "for <project>-gateway; nothing else"],
     "ingress": ["dry-run: operator create refused, writer create accepted, writer with another ARN refused",
                 "TargetGroupBinding status.observedGeneration current, no controller failure event",
                 "target registration and health are NOT_TESTED (not shown by observedGeneration)"],

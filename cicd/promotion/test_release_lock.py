@@ -13,6 +13,7 @@ import copy
 import datetime
 import hashlib
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -170,6 +171,42 @@ class ReleaseChain(Checks):
         # STG may still take the older DEV release (it is in history).
         locks["stg"] = rl.record(locks, "stg", ref("stg", D1, "111111111111"), now=NOW)
         self.assertEqual(rl.validate(locks), [])
+
+    def test_only_a_valid_lock_releases_its_digests(self):
+        """A history entry of another repository and the rest of a lock without a release open no promotion."""
+        source = {"git_commit": COMMIT, "signature_identity": IDENTITY}
+        locks = empty_locks()
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D1), source, NOW)
+        other = {"purpose": ref("dev", D2).replace("synthetic-app", "dbt"),
+                 "project": ref("dev", D2).replace("/demo-", "/other-"), "account": ref("dev", D2, "333333333333"),
+                 "environment": ref("stg", D2),
+                 "registry": "demo.jfrog.io/demo-dev-docker-local/synthetic-app@" + D2}
+        for case, image in other.items():
+            with self.subTest(case=case):
+                bad = copy.deepcopy(locks)
+                bad["dev"]["history"] = [{"ref": image, "digest": D2, "released_at": None, "source": source}]
+                self.assertEqual(rl.validate(bad), ["dev:history_entry"])
+                self.assertRelease("stg:digest_not_released_in_dev", rl.record, bad, "stg",
+                                   ref("stg", D2, "111111111111"), now=NOW)
+        for case, change in (("history", {"history": [rl.history_entry(locks["dev"])]}), ("source", {"source": source})):
+            with self.subTest(case="unreleased " + case):
+                left = empty_locks()
+                left["dev"].update(change)
+                self.assertEqual(rl.validate(left), ["dev:unreleased_lock_must_be_empty"])
+                self.assertRelease("stg:digest_not_released_in_dev", rl.record, left, "stg",
+                                   ref("stg", D1, "111111111111"), now=NOW)
+        for broken in (None, "x", [None], [{"ref": 1}]):
+            with self.subTest(broken=broken):
+                bad = copy.deepcopy(locks)
+                bad["dev"]["history"] = broken
+                self.assertEqual(rl.validate(bad), ["dev:history_entry" if type(broken) is list else "dev:history"])
+
+    def test_the_history_starts_again_in_another_registry(self):
+        locks = empty_locks()
+        source = {"git_commit": COMMIT, "signature_identity": IDENTITY}
+        locks["dev"] = rl.record(locks, "dev", ref("dev", D1), source, NOW)
+        moved = rl.record(locks, "dev", ref("dev", D2, DEV_ACCOUNT), source, NOW)
+        self.assertEqual((moved["image"]["digest"], moved["history"]), (D2, []))
 
     def test_same_digest_twice_refused(self):
         locks = empty_locks()
@@ -385,7 +422,9 @@ class ReleaseUnits(Guarded):
     DBT = "data-workloads"
     DBT_SETTINGS = {"project": "demo", "environment": "dev", "aws_region": "ca-central-1",
                     "vpc_cidr": "10.0.0.0/16", "redshift_workgroup_endpoint": "wg.example.invalid",
-                    "redshift_database": "warehouse", "dbt_schema": "analytics", "dbt_schedule": "30 3 * * *"}
+                    "redshift_database": "warehouse", "dbt_schema": "analytics", "dbt_schedule": "30 3 * * *",
+                    "warehouse_input_database": "warehouse", "warehouse_input_schema": "approved",
+                    "warehouse_input_table": "events", "warehouse_projection_columns": '["event_id","observed_at"]'}
 
     def dbt_ref(self, environment, digest, account="000000000000", project="project"):
         return "{}.dkr.ecr.ca-central-1.amazonaws.com/{}-{}-ecr-dbt@{}".format(account, project, environment, digest)
@@ -433,6 +472,30 @@ class ReleaseUnits(Guarded):
         with tempfile.TemporaryDirectory() as out:
             self.assertCode(CURRENT, rl.generate, lock, self.DBT_SETTINGS, False, out, **context)
             self.assertEqual(list(Path(out).iterdir()), [])
+
+    def test_the_dbt_job_passes_the_variables_of_its_models(self):
+        app_dir = REPO / "kubernetes" / "apps" / "data-workloads"
+        text = rl.substitute((app_dir / "dbt-cronjob.template.yaml").read_text(encoding="utf-8"),
+                             dict(self.DBT_SETTINGS, dbt_image="image"))
+        given = json.loads(re.search(r"- --vars\n +- '([^'\n]+)'\n", text)[1])
+        self.assertEqual(given, {"warehouse_input_database": "warehouse", "warehouse_input_schema": "approved",
+                                 "warehouse_input_table": "events",
+                                 "warehouse_projection_columns": ["event_id", "observed_at"]})
+        models = "".join(path.read_text(encoding="utf-8") for path in sorted((REPO / "data/dbt/models").iterdir()))
+        self.assertEqual(set(re.findall(r"var\('([a-z_]+)'\)", models)), set(given))
+        example = json.loads((app_dir / "releases/settings.example.json").read_text(encoding="utf-8"))
+        self.assertEqual(rl.settings_for("dev", example, False, self.DBT), example)
+        for key in given:
+            missing = {name: value for name, value in self.DBT_SETTINGS.items() if name != key}
+            self.assertRelease("settings_missing:" + key, rl.settings_for, "dev", missing, False, self.DBT)
+        columns = "warehouse_projection_columns"
+        for key, value in (("warehouse_input_database", "Warehouse"), ("warehouse_input_schema", 'a", "b'),
+                           ("warehouse_input_table", "a.b"), ("warehouse_input_table", "a" * 64), (columns, "event_id"),
+                           (columns, "[]"), (columns, '{"a":1}'), (columns, "[1]"), (columns, '["*"]'),
+                           (columns, '["a","a"]'), (columns, '["a", "b"]'), (columns, '["\\u0061"]')):
+            with self.subTest(key=key, value=value):
+                self.assertRelease("invalid_dbt_projection", rl.settings_for, "dev",
+                                   dict(self.DBT_SETTINGS, **{key: value}), False, self.DBT)
 
     def test_check_paths_per_app(self):
         base = "kubernetes/apps/data-workloads/releases/"

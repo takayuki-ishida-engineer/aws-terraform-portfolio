@@ -64,13 +64,16 @@ def metric(clients, config, name, value=1):
 
 
 def tell(clients, config, subject, body, urgent=False):
-    """Notify people. False when the topic did not accept the message; the caller keeps the notice open for the watch function."""
-    text = json.dumps(body, sort_keys=True, indent=1)
-    try:
-        clients["sns"].publish(TopicArn=config["topic"], Subject=subject[:100], Message=text)
-        if urgent:
-            clients["sns"].publish(TopicArn=config["escalation_topic"], Subject=subject[:100], Message=text)
-    except Exception:  # noqa: BLE001 - a notification problem must not hide the decision
+    """Notify people. False when a topic did not accept the message; the caller keeps the notice open for the watch function.
+
+    Every topic is tried by itself, so a failure of the first contact never keeps an urgent notice from the second one.
+    """
+    text, missed = json.dumps(body, sort_keys=True, indent=1), False
+    for topic in [config["topic"]] + ([config["escalation_topic"]] if urgent else []):
+        try:
+            clients["sns"].publish(TopicArn=topic, Subject=subject[:100], Message=text)
+        except Exception:  # noqa: BLE001 - a notification problem must not hide the decision
+            missed = True
+    if missed:
         metric(clients, config, "NotificationFailed")
-        return False
-    return True
+    return not missed

@@ -6,5 +6,9 @@
   "redshift_workgroup_endpoint": "project-dev-rss-wg.000000000000.ca-central-1.redshift-serverless.amazonaws.com",
   "redshift_database": "warehouse",
   "dbt_schema": "analytics",
-  "dbt_schedule": "30 3 * * *"
+  "dbt_schedule": "30 3 * * *",
+  "warehouse_input_database": "warehouse",
+  "warehouse_input_schema": "approved",
+  "warehouse_input_table": "events",
+  "warehouse_projection_columns": "[\"event_id\",\"observed_at\"]"
 }

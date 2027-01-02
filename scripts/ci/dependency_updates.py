@@ -363,7 +363,8 @@ def synchronize(files, table, name, wanted, digests, generated, recovery=None):
     after = copy.deepcopy(table)
     target = after["dependencies"][name]
     target.update(version=wanted["version"], follow={slot: wanted[slot] for slot in row["follow"]},
-                  digests=[digests.get(digest, digest) for digest in row["digests"]])
+                  digests=[digests.get(digest, digest) for digest in row["digests"]],
+                  places=[HEX.sub(lambda match: digests.get(match[0], match[0]), place) for place in row["places"]])
     if recovery:  # the left version is not proposed again, and there is nothing to go back to
         target.update(previous=None, refused={**row["refused"], row["version"]: recovery})
     else:

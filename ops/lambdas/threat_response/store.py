@@ -61,6 +61,24 @@ class Table:
             return taken
         return []
 
+    def save_open(self, pk, document, version, mark):
+        """Write an own incident and its mark below OPEN: both or neither. False when somebody changed the incident since it was read.
+
+        The mark is always written anew, so a watch function that has read the old one cannot remove it.
+        """
+        condition = ({"ConditionExpression": "#v = :v", "ExpressionAttributeNames": {"#v": "version"}, "ExpressionAttributeValues": {":v": {"N": str(version)}}}
+                     if version else {"ConditionExpression": "attribute_not_exists(PK)"})
+        try:
+            self.client.transact_write_items(TransactItems=[
+                {"Put": {"TableName": self.name, "Item": self._item(pk, "STATE", document, version + 1, None), **condition}},
+                {"Put": {"TableName": self.name, "Item": self._item("OPEN", pk, mark, 1, None)}}])
+        except Exception as error:  # noqa: BLE001 - only a changed incident has a meaning here
+            codes = [reason.get("Code") for reason in getattr(error, "response", {}).get("CancellationReasons", [])]
+            if error_code(error) == "TransactionCanceledException" and codes[:1] == ["ConditionalCheckFailed"]:
+                return False
+            raise
+        return True
+
     def replace(self, pk, sk, document, version, expires_at=None):
         """True only when nobody changed the item since it was read with this version."""
         return self._put(Item=self._item(pk, sk, document, version + 1, expires_at), ConditionExpression="#v = :v",

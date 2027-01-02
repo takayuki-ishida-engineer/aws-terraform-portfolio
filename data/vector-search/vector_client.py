@@ -16,6 +16,7 @@ import json
 import math
 
 DIALECTS = ("opensearch", "elasticsearch")
+PAGE = 1000
 
 
 class VectorError(Exception):
@@ -43,6 +44,11 @@ def split(text, size=1200, overlap=150):
     return pieces
 
 
+def written(answer, count):
+    """A bulk answer counts only if it says that nothing failed and names every line."""
+    return isinstance(answer, dict) and answer.get("errors") is False and isinstance(answer.get("items"), list) and len(answer["items"]) == count
+
+
 class VectorIndex:
     def __init__(self, send, embed, *, dialect, index, model, dimension):
         need(dialect in DIALECTS and isinstance(dimension, int) and 1 <= dimension <= 4096, "index:CONTRACT")
@@ -64,9 +70,11 @@ class VectorIndex:
             self.send("PUT", f"/{self.index}", {"settings": {"index.knn": True}, "mappings": self.mapping()})
             found = self.send("GET", f"/{self.index}/_mapping", None)
         have = found[self.index]["mappings"]
-        vector = have.get("properties", {}).get("embedding", {})
+        fields = have.get("properties", {})
+        vector = fields.get("embedding", {})
         need(have.get("_meta", {}).get("embedding_model") == self.model, "index:OTHER_MODEL")
         need(vector.get("dimension", vector.get("dims")) == self.dimension, "index:OTHER_DIMENSION")
+        need(all(fields.get(name, {}).get("type") == field["type"] for name, field in self.mapping()["properties"].items()), "index:OTHER_FIELDS")
 
     def vectors(self, texts):
         rows = self.embed(texts)
@@ -89,20 +97,32 @@ class VectorIndex:
         for number, (piece, vector) in enumerate(zip(pieces, self.vectors(pieces))):
             lines += [{"index": {}}, {"embedding": vector, "text": piece, "source": source, "source_sha256": digest, "part": number, "audience": sorted(audience)}]
         answer = self.send("POST", f"/{self.index}/_bulk", lines)
-        if answer.get("errors"):
-            self.remove([row["index"]["_id"] for row in answer["items"] if row["index"].get("status") == 201])
+        if not written(answer, len(pieces)):  # the old document stays
+            rows = answer.get("items") if isinstance(answer, dict) else None
+            need(isinstance(rows, list) and rows, "store:UNREADABLE_ANSWER")
+            self.remove([row["index"]["_id"] for row in rows if row.get("index", {}).get("status") == 201])
             raise VectorError("store:PARTIAL_WRITE_REMOVED")
         self.remove([row["_id"] for row in old])
         return {"source": source, "written": len(pieces), "removed": len(old)}
 
     def parts(self, source):
-        answer = self.send("POST", f"/{self.index}/_search", {"size": 1000, "_source": ["source_sha256"], "query": {"term": {"source": source}}})
-        return answer["hits"]["hits"]
+        """Every stored part of the document, page by page. A part that the answer leaves out would stay readable, so the count must fit."""
+        rows, after = [], {}
+        while True:
+            hits = self.send("POST", f"/{self.index}/_search", {
+                "size": PAGE, "_source": ["source_sha256"], "query": {"term": {"source": source}}, "track_total_hits": True,
+                "sort": [{"source_sha256": "asc"}, {"part": "asc"}], **after})["hits"]
+            rows += hits["hits"]
+            if len(hits["hits"]) < PAGE:
+                break
+            after = {"search_after": hits["hits"][-1]["sort"]}
+        need(hits["total"] == {"value": len(rows), "relation": "eq"}, "parts:INCOMPLETE")
+        return rows
 
     def remove(self, names):
-        if names:
-            answer = self.send("POST", f"/{self.index}/_bulk", [{"delete": {"_id": name}} for name in names])
-            need(not answer.get("errors"), "remove:INCOMPLETE")
+        for start in range(0, len(names), PAGE):
+            lines = [{"delete": {"_id": name}} for name in names[start:start + PAGE]]
+            need(written(self.send("POST", f"/{self.index}/_bulk", lines), len(lines)), "remove:INCOMPLETE")
 
     # --- Questions ---
     def find(self, question, audience, count=5):

@@ -1011,7 +1011,8 @@ Secret refusal is unchanged).
 States: DELETED (deleted and confirmed absent), ALREADY_ABSENT (NotFound before the
 delete, after the receipt and fingerprint checks), BLOCKED with a fixed reason, and
 DELETE_REQUESTED while a delete is in flight. A 200 or 202 alone is never success.
-A 409 (`uid_precondition_failed`), 403, 5xx, timeout, invalid or full-Secret
+A 409 (`uid_precondition_failed`), 403, 5xx, a 404 that is not the API server's
+NotFound for that Secret (`not_found_untrusted`), timeout, invalid or full-Secret
 response, a Secret still present or recreated after the delete or after an earlier
 cleanup, a missing UID in the receipt and any failed check is BLOCKED: the Secret
 stays, nothing is retried and no response body is kept. There is no full Secret
@@ -1783,7 +1784,9 @@ marker is a refusal, not authorization to delete it. Before saved-plan apply
 actual Plan, source, effective inputs, provider lock, initialized backend and
 State lineage/serial to independently approved values. `STATE_BINDING_MATCH`
 is a comparison result, not execution permission. `STATE_BINDING_VERIFIED`
-is necessary before apply. The approval JSON and its separately supplied
+is necessary before apply. An approval is accepted only when its validity,
+from `issued_at` to `expires_at`, is 1 to 900 seconds (`approval_duration`
+otherwise). The approval JSON and its separately supplied
 canonical digest belong outside the repository. Never publish raw State,
 plan, effective inputs or credentials.
 

@@ -22,6 +22,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -229,11 +230,13 @@ class GenerateTests(unittest.TestCase):
 
 class GenerateRefusalTests(unittest.TestCase):
     def test_refuses_inside_repository(self):
-        # Even if the guard were broken, never leave material in the working tree.
-        self.addCleanup(shutil.rmtree, HERE / "material-test", ignore_errors=True)
-        with self.assertRaisesRegex(k8s_certs.CertError, "material_inside_repository"):
-            k8s_certs.generate(PROJECT, HOST, TRUST, HERE / "material-test", out_fn=lambda _: None)
-        self.assertFalse((HERE / "material-test").exists())
+        # A temporary stand-in for the repository: no path of the working tree is written or deleted here.
+        with tempfile.TemporaryDirectory() as tmp:
+            repository = Path(tmp).resolve()
+            with mock.patch.object(k8s_certs.preflight, "REPOSITORY", repository), \
+                    self.assertRaisesRegex(k8s_certs.CertError, "material_inside_repository"):
+                k8s_certs.generate(PROJECT, HOST, TRUST, repository / "material-test", out_fn=lambda _: None)
+            self.assertEqual(os.listdir(repository), [])
 
     def test_refuses_non_empty_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -271,6 +274,14 @@ class GenerateRefusalTests(unittest.TestCase):
             self.assertRegex(str(caught.exception), "^openssl_failed:genpkey:")
             self.assertNotIn("QUOTED-INPUT", str(caught.exception))
             self.assertFalse((Path(tmp) / "out").exists(), "a failed generation removes its partial directory")
+            # CA keys that cannot be deleted are an error, never a finished result.
+            kept, messages = Path(tmp) / "kept", []
+            with mock.patch.object(k8s_certs.shutil, "rmtree"), \
+                    self.assertRaisesRegex(k8s_certs.CertError, "^ca_keys_not_removed:"):
+                k8s_certs.generate(PROJECT, HOST, TRUST, kept, out_fn=messages.append)
+            self.assertTrue((kept / ".ca/istio-root.key").exists())
+            self.assertFalse((kept / "public.json").exists())
+            self.assertEqual(messages, [])
 
     def test_refuses_old_openssl(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -44,9 +44,11 @@ def scaling_group(clients, instance_id):
     healthy = [row["InstanceId"] for row in group["Instances"] if row["LifecycleState"] == "InService" and row["HealthStatus"] == "Healthy"
                and row["InstanceId"] != instance_id]
     stopped = {row["ProcessName"] for row in group.get("SuspendedProcesses", [])}
-    marked = tags(group).get("response") == "isolate" and not stopped & {"Launch", "AddToLoadBalancer"}
-    return {"name": name, "state": found[0]["LifecycleState"], "health": found[0]["HealthStatus"].lower(), "healthy_peers": len(healthy), "marked": marked,
-            "separable": marked and found[0]["LifecycleState"] in ("InService", "Standby"), "room": group["MaxSize"] - group["DesiredCapacity"]}
+    allowed = tags(group).get("response") == "isolate"
+    marked = allowed and not stopped & {"Launch", "AddToLoadBalancer"}
+    return {"name": name, "allowed": allowed, "state": found[0]["LifecycleState"], "health": found[0]["HealthStatus"].lower(), "healthy_peers": len(healthy),
+            "marked": marked, "separable": marked and found[0]["LifecycleState"] in ("InService", "Standby"),
+            "room": group["MaxSize"] - group["DesiredCapacity"]}
 
 
 def instance(clients, config, instance_id):
@@ -58,7 +60,7 @@ def instance(clients, config, instance_id):
     profile = (row.get("IamInstanceProfile") or {}).get("Arn", "").rsplit("/", 1)[-1]
     roles = clients["iam"].get_instance_profile(InstanceProfileName=profile)["InstanceProfile"]["Roles"] if profile else []
     owner = role(clients, config, roles[0]["RoleName"]) if roles else {}
-    return {"exists": True, "state": row["State"]["Name"], "allowed": mark.get("response") == "isolate",
+    return {"exists": True, "state": row["State"]["Name"], "allowed": mark.get("response") == "isolate" and (group is None or group["allowed"]),
             "protected": mark.get("response") == "never" or instance_id in config["protected_instances"] or owner.get("role_protected", False),
             "cluster_node": any(key.startswith(CLUSTER_TAGS) for key in mark), "scheduled": instance_id in config["scheduled_instances"],
             "healthy_peers": group["healthy_peers"] if group else 0, "separable": group is None or group["separable"],

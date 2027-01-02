@@ -185,12 +185,17 @@ def main(argv=None):
         except (ValueError, subprocess.CalledProcessError):
             gate('tested-sha', 'BLOCKED')
             return 1
+    art, tools = base / 'artifacts', base / 'tools'
+    given = Path(env['STEP2_PROVIDER_MIRROR']).resolve() if env.get('STEP2_PROVIDER_MIRROR') else None
+    if given is not None and not (given / 'registry.terraform.io/hashicorp/aws').is_dir():
+        gate('provider-mirror-missing', 'BLOCKED')
+        return 1
+    # Nothing that already exists is deleted or reused: it can be a supplied mirror or an earlier preparation.
+    if any(os.path.lexists(d) for d in (art, tools, base / 'context', base / 'mirror')):
+        gate('step2-base-in-use', 'BLOCKED')
+        return 1
     lock = json.loads((VERIFY / 'versions.json').read_text())
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
-    art, tools = base / 'artifacts', base / 'tools'
-    for d in (art, tools, base / 'context', base / 'mirror'):
-        if d.exists():
-            shutil.rmtree(d)
     art.mkdir(mode=0o700); tools.mkdir(mode=0o700)
     hashes = {}
     try:
@@ -226,8 +231,8 @@ def main(argv=None):
         if json.loads(command([str(terraform), 'version', '-json'], env=dict(os.environ, CHECKPOINT_DISABLE='1')))['terraform_version'] != lock['terraform']['version']:
             gate('terraform-version', 'BLOCKED')
             return 1
-        if env.get('STEP2_PROVIDER_MIRROR'):
-            mirror, lock_sha = Path(env['STEP2_PROVIDER_MIRROR']).resolve(), None
+        if given is not None:
+            mirror, lock_sha = given, None
         else:
             mirror, lock_sha = build_mirror(base, terraform)
         gate('provider-offline-mirror', provider=lock['provider'], **({'lock_sha256': lock_sha} if lock_sha else {}))

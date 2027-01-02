@@ -49,6 +49,8 @@ DEV_ROOTS = {
     'developer-access': 'infra/services/dev/ca-central-1/developer-access',
     'tfstate': 'infra/services/dev/ca-central-1/tfstate',
 }
+# A scenario is named after the DEV root it rehearses. Only this one is not.
+SCENARIO_ROOTS = {**{name: name for name in DEV_ROOTS}, 'network-full': 'network'}
 WORKFLOWS = {
     '.github/workflows/aws-emulator-rehearsal.yml': {
         'kind': 'step2-rehearsal', 'job': 'rehearsal', 'harness': 'scripts/emulator-rehearsal/rehearse.py'},
@@ -77,6 +79,12 @@ STEP2_TEARDOWN_OPERATIONS = ['plan', 'create', 'api_create', 'read', 'update_pla
                              'baseline_preserved']
 NETWORK_16 = {'resources': 16, 'inventory_sha256': '6070a967904020051d1044a6e742758e19f116924b4696c5e2f5d457f1976953',
               'operations': STEP2_BASE_OPERATIONS, 'api_ids': ['vpc_id']}
+API_7 = {'resources': 7, 'inventory_sha256': 'baaaad68febd893ec6f016b2fc587224bcca84e3423b8d779bbd85b357b0347a',
+         'operations': STEP2_TEARDOWN_OPERATIONS, 'api_ids': ['user_pool_id', 'rest_api_id']}
+# PR #75: one run rehearses several roots (multi-root summary-record). Later versions keep scenarios and record.
+MULTI_ROOT = {'kind': 'step2-rehearsal', 'format': 'step2-multi-root-v2', 'operations': STEP2_BASE_OPERATIONS,
+              'records_counts': True, 'root_controls': True,
+              'scenarios': {'all': {'network': NETWORK_16, 'api': API_7}, 'network': {'network': NETWORK_16}, 'api': {'api': API_7}}}
 KNOWN_HARNESSES = {
     '58a1a15405c945ce23d7e8f04d70df0f38f772bb6e9a32e97c9df34592e4109c': {
         'kind': 'step2-rehearsal', 'format': 'step2-single-root-v1', 'operations': STEP2_BASE_OPERATIONS,
@@ -88,20 +96,9 @@ KNOWN_HARNESSES = {
                                  'operations': STEP2_BASE_OPERATIONS, 'api_ids': ['vpc_id']}},
         },
     },
-    # PR #75: one run rehearses several roots (multi-root summary-record).
-    '6c3b18caa2409cbd10128144788f9751bf0dea605fc90ef65b5ce66e0fe6260f': {
-        'kind': 'step2-rehearsal', 'format': 'step2-multi-root-v2', 'operations': STEP2_BASE_OPERATIONS,
-        'records_counts': True, 'root_controls': True,
-        'scenarios': {
-            'all': {'network': NETWORK_16, 'api': {
-                'resources': 7, 'inventory_sha256': 'baaaad68febd893ec6f016b2fc587224bcca84e3423b8d779bbd85b357b0347a',
-                'operations': STEP2_TEARDOWN_OPERATIONS, 'api_ids': ['user_pool_id', 'rest_api_id']}},
-            'network': {'network': NETWORK_16},
-            'api': {'api': {
-                'resources': 7, 'inventory_sha256': 'baaaad68febd893ec6f016b2fc587224bcca84e3423b8d779bbd85b357b0347a',
-                'operations': STEP2_TEARDOWN_OPERATIONS, 'api_ids': ['user_pool_id', 'rest_api_id']}},
-        },
-    },
+    '6c3b18caa2409cbd10128144788f9751bf0dea605fc90ef65b5ce66e0fe6260f': MULTI_ROOT,
+    # Stops before the next root after a failed check, waits for pending deletions, applies hashed plans only.
+    '41860f1e2ec46d6b720d407090c311ebb4a34f87c6a19bd992a05461dad38078': MULTI_ROOT,
     'fe3588082dee12c8ef5f2401475f74df5db5421e8f52d6c71f0766fc8551e621': {
         'kind': 'representative', 'format': 'representative-gate-rows-v1',
         'operations': REPRESENTATIVE_OPERATIONS, 'records_counts': False, 'root_controls': False,
@@ -113,11 +110,12 @@ KNOWN_HARNESSES = {
     },
 }
 ROOT_CONTROLS = ['9', '10', '11', '12', '13']
-VPC_ID = re.compile(r'^vpc-[0-9a-f]{8,17}$')
+# Patterns for a whole value end with \Z: $ would also accept a newline after it.
+VPC_ID = re.compile(r'^vpc-[0-9a-f]{8,17}\Z')
 API_ID_FORMATS = {
     'vpc_id': VPC_ID,
-    'user_pool_id': re.compile(r'^[a-z]{2}(?:-[a-z]+)+-[0-9]_[A-Za-z0-9]{1,55}$'),
-    'rest_api_id': re.compile(r'^[A-Za-z0-9]{1,32}$'),
+    'user_pool_id': re.compile(r'^[a-z]{2}(?:-[a-z]+)+-[0-9]_[A-Za-z0-9]{1,55}\Z'),
+    'rest_api_id': re.compile(r'^[A-Za-z0-9]{1,32}\Z'),
 }
 
 
@@ -126,7 +124,7 @@ def inventory_digest(addresses):
 
 # Text that may appear in an entry: printable ASCII without backslash, braces,
 # angle brackets, backticks or control characters, one line.
-SAFE_TEXT = re.compile(r'^[A-Za-z0-9 _.,;:/@()\[\]"=+#%&?!\'*-]*$')
+SAFE_TEXT = re.compile(r'^[A-Za-z0-9 _.,;:/@()\[\]"=+#%&?!\'*-]*\Z')
 DENY = [
     (re.compile(r'(?:AKIA|ASIA|AROA|AIDA)[A-Z0-9]{16}'), 'aws-access-key-id'),
     (re.compile(r'-----BEGIN|PRIVATE KEY'), 'private-key'),
@@ -141,10 +139,10 @@ DENY = [
 ]
 ACCOUNT = re.compile(r'(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])')
 LONG_TOKEN = re.compile(r'[A-Za-z0-9+/=]{32,}')
-HEX = re.compile(r'^(?:[0-9a-f]{40}|[0-9a-f]{64}|[0-9A-F]{40})$')
-SHA = re.compile(r'^[0-9a-f]{40}$')
-SHA256 = re.compile(r'^[0-9a-f]{64}$')
-TIME = re.compile(r'^20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z$')
+HEX = re.compile(r'^(?:[0-9a-f]{40}|[0-9a-f]{64}|[0-9A-F]{40})\Z')
+SHA = re.compile(r'^[0-9a-f]{40}\Z')
+SHA256 = re.compile(r'^[0-9a-f]{64}\Z')
+TIME = re.compile(r'^20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z\Z')
 ROW = re.compile(r'^﻿?(20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z) (\{"gate".*\})$')
 
 
@@ -400,8 +398,9 @@ def parse_rows(text):
             row = json.loads(match.group(2))
         except ValueError:
             raise Invalid('row-not-json')
-        require(isinstance(row, dict) and isinstance(row.get('gate'), str) and row.get('status') in STATUSES,
-                'row-shape')
+        # Only the closing row of a Step 2 run that did not pass says INCOMPLETE. It is no result of an entry.
+        require(isinstance(row, dict) and isinstance(row.get('gate'), str) and isinstance(row.get('status'), str)
+                and (row['status'] in STATUSES or (row['gate'], row['status']) == ('summary', 'INCOMPLETE')), 'row-shape')
         require(re.fullmatch(r'[a-z0-9_-]{1,80}', row['gate']) is not None, 'row-gate-name')
         rows.append(row)
     return rows, len(lines)
@@ -695,6 +694,17 @@ RECORD_KEYS = {'run_id', 'tested_sha', 'harness_sha256', 'execution', 'scenario'
 EXECUTION_KEYS = {'kind', 'repository', 'workflow_ref', 'event', 'run_id', 'run_attempt', 'run_url', 'runner'}
 PROBE_KEYS = {'egress_rules', 'ingress_rules', 'ip_permissions_egress', 'revoke_provider_form_ports_0',
               'revoke_without_ports', 'egress_rules_after', 'stored_default_rule', 'interface_endpoint'}
+# Every field that a row of prepare.py, rehearse.py or the workflow can have, in any harness version so far.
+STEP2_ROW_KEYS = {'gate', 'status', 'diagnostic', 'root', 'resources', 'resource_cleanup', 'record', 'roots', 'operations',
+                  'controls', 'counts', 'results', 'code', 'method', 'drift', 'output_changes', 'exit_code', 'operation',
+                  'label', 'api', 'detail', 'owned', 'vpc_id', 'endpoints', 'user_pool', 'rest_api', 'bucket', 'sha256',
+                  'fingerprint', 'version', 'provider', 'lock_sha256', 'stage', 'probes', 'harness_sha256', 'run_id', 'sha',
+                  'scenario', *PROBE_KEYS}
+
+
+def second_refresh(operations):
+    """The harness records the operation read as PASS only after the second refresh showed no change."""
+    return '; second refresh ' + ('unchanged' if operations.get('read') == 'PASS' else 'not confirmed')
 
 
 def harvest_step2_record(entry, meta, rows, repo):
@@ -797,7 +807,7 @@ def harvest_step2_record(entry, meta, rows, repo):
         if row['gate'] == 'refresh-convergence' and row.get('drift'):
             entry['observations'].append(
                 'Refresh: reviewed computed-field convergence on '
-                + ', '.join(sorted(d.get('address', '?') for d in row['drift'])) + '; second refresh unchanged')
+                + ', '.join(sorted(d.get('address', '?') for d in row['drift'])) + second_refresh(operations))
         if row['gate'] == 'auth-reject-secret' or row['gate'] == 'auth-reject-access':
             entry['observations'].append('Authentication probe ' + row['gate'] + ': ' + str(row.get('code')))
         if row['gate'] == 'external-probe-errno':
@@ -838,7 +848,7 @@ def segment_rows(rows):
     segments, current = {}, None
     for row in rows:
         if row['gate'] == 'root-start':
-            require(isinstance(row.get('root'), str) and row['root'] in DEV_ROOTS, 'root-start-name')
+            require(isinstance(row.get('root'), str) and row['root'] in SCENARIO_ROOTS, 'root-start-name')
             current = row['root']
         name = row.get('root', current)
         if isinstance(name, str):
@@ -860,13 +870,15 @@ def harvest_step2_multi_root(entry, meta, rows, record, versions, controls, harn
     """The multi-root summary-record of the consolidated harness (PR #75): one entry, one root per rehearsed root."""
     run = meta['run']
     roots_record = record.get('roots')
-    require(isinstance(roots_record, dict) and roots_record and all(n in DEV_ROOTS for n in roots_record),
-            'summary-roots')
+    stopped = record.get('failure')  # the run ended in its preparation: no root started, so there is none to record
+    require(isinstance(roots_record, dict) and all(n in SCENARIO_ROOTS for n in roots_record)
+            and (roots_record or (isinstance(stopped, dict) and stopped.get('operation') == 'setup'
+                                  and not any(r['gate'] == 'root-start' for r in rows))), 'summary-roots')
     scenario_id = record.get('scenario_id')
     spec = step2_v2_spec(harness.decode()) if harness is not None else None
     if spec is not None:
         require(scenario_id == 'all' or scenario_id in spec['scenarios'], 'summary-scenario')
-        expected_roots = spec['ALL'] if scenario_id == 'all' else [scenario_id]
+        expected_roots = (spec['ALL'] if scenario_id == 'all' else [scenario_id]) if roots_record else []
         require(sorted(roots_record) == sorted(expected_roots), 'summary-roots-scope')
     else:
         require(isinstance(scenario_id, str) and re.fullmatch(r'[a-z-]{1,40}', scenario_id), 'summary-scenario')
@@ -896,9 +908,10 @@ def harvest_step2_multi_root(entry, meta, rows, record, versions, controls, harn
                 and all(v in STATUSES for v in root_controls.values()), 'summary-root-controls')
         status, cleanup = rr.get('status'), rr.get('resource_cleanup', 'NOT_TESTED')
         require(status in STATUSES and cleanup in STATUSES, 'summary-root-status')
+        root_name = SCENARIO_ROOTS[name]
         scenario = spec['scenarios'].get(name) if spec is not None else None
         if spec is not None:
-            require(scenario is not None and scenario['root'] == DEV_ROOTS[name], 'summary-root-path')
+            require(scenario is not None and scenario['root'] == DEV_ROOTS[root_name], 'summary-root-path')
         addresses = scenario['addresses'] if scenario is not None else []
         root_required = (with_teardown(required) if scenario['teardown'] else list(required)) if scenario else None
         if scenario is not None:
@@ -936,7 +949,7 @@ def harvest_step2_multi_root(entry, meta, rows, record, versions, controls, harn
                                       root_required=root_required, root_controls=root_controls)
         gaps.extend(root_gaps)
         entry['roots'].append({
-            'name': name, 'kind': 'dev-root', 'path': DEV_ROOTS[name],
+            'name': root_name, 'kind': 'dev-root', 'path': DEV_ROOTS[root_name],
             'result': (status if status != 'PASS' else 'FAIL') if root_fail
             else 'INSUFFICIENT_EVIDENCE' if root_gaps else 'PASS',
             'resources': len(addresses), 'resource_addresses': addresses,
@@ -951,7 +964,7 @@ def harvest_step2_multi_root(entry, meta, rows, record, versions, controls, harn
     if harness is None:
         entry['evidence_gaps'].append('Harness source at the tested SHA not available: resource addresses not recorded')
     out = []
-    for item in out_of_scope(set(expected_roots)):
+    for item in out_of_scope({SCENARIO_ROOTS[name] for name in expected_roots}):
         if item['name'] in known:
             item['reason'] = (item['status'] + ': known gap reported by the harness: ' + known[item['name']])[:MAX_TEXT]
         out.append(item)
@@ -975,9 +988,11 @@ def harvest_step2_multi_root(entry, meta, rows, record, versions, controls, harn
                 + str(probe.get('revoke_without_ports')))
     for row in rows:
         if row['gate'] == 'refresh-convergence' and row.get('drift'):
+            name = str(row.get('root', 'network'))
             entry['observations'].append(
-                'Refresh (' + str(row.get('root', 'network')) + '): reviewed computed-field convergence on '
-                + ', '.join(sorted(d.get('address', '?') for d in row['drift'])) + '; second refresh unchanged')
+                'Refresh (' + name + '): reviewed computed-field convergence on '
+                + ', '.join(sorted(d.get('address', '?') for d in row['drift']))
+                + second_refresh(roots_record[name]['operations'] if name in roots_record else {}))
         if row['gate'] in ('auth-reject-secret', 'auth-reject-access'):
             entry['observations'].append('Authentication probe ' + row['gate'] + ': ' + str(row.get('code')))
         if row['gate'] == 'external-probe-errno':
@@ -1120,7 +1135,7 @@ RUN_GATE_CAUSES = [
 ]
 
 
-def harvest_metadata_only(entry, meta, text):
+def harvest_metadata_only(entry, meta, text, rows):
     job = meta['job']
     step = first_failed_step(job)
     entry['out_of_scope_roots'] = out_of_scope(set())
@@ -1155,7 +1170,14 @@ def harvest_metadata_only(entry, meta, text):
     skipped = [s['name'] for s in job['steps'] if s['conclusion'] == 'skipped']
     if skipped:
         entry['observations'].append('Skipped steps: ' + '; '.join(skipped))
-    entry['observations'].append('No resource operation ran: no structured record exists for any control or operation')
+    operations = unique([row['gate'] for row in rows if row['gate'] in STEP2_OPERATIONS])
+    if operations:  # a row follows its operation, so the one after the last row may have started as well
+        entry['evidence_gaps'].append('Resource operations may have run, but the log has no summary record: controls, results '
+                                      'and cleanup are unknown; operations with a row: ' + ', '.join(operations))
+    elif rows:
+        entry['observations'].append('The log holds no row of a resource operation and no summary record')
+    else:
+        entry['observations'].append('No resource operation ran: no structured record exists for any control or operation')
 
 
 def build(meta, log_text, repo, harvested_at, registration='regular'):
@@ -1172,6 +1194,8 @@ def build(meta, log_text, repo, harvested_at, registration='regular'):
     if meta['job'] is not None and repo is not None:
         step_names_in_workflow(repo, meta)
     kind = WORKFLOWS[meta['workflow']]['kind']
+    if kind == 'step2-rehearsal':
+        require(all(set(row) <= STEP2_ROW_KEYS for row in rows), 'step2-row-keys')
     has_record = any(r['gate'] == 'summary-record' for r in rows)
     entry = base_entry(meta, harvested_at, meta['log']['kind'], meta['log']['lines'], rows, has_record, registration)
     if kind == 'step2-rehearsal' and has_record:
@@ -1179,7 +1203,7 @@ def build(meta, log_text, repo, harvested_at, registration='regular'):
     elif kind == 'representative' and rows:
         harvest_representative_rows(entry, meta, rows, repo)
     else:
-        harvest_metadata_only(entry, meta, log_text)
+        harvest_metadata_only(entry, meta, log_text, rows)
     if meta['log']['kind'] == 'excerpt':
         entry['evidence_gaps'].append('Only the relevant log lines were harvested (excerpt), not the full log')
     entry['residual_risk'].append('GitHub keeps this run log and job summary for its retention period only; this '

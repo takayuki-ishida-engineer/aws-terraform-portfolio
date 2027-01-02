@@ -377,7 +377,16 @@ class RotationTests(unittest.TestCase):
             self.schedule()
         orphan = next(iter(self.a.certificates[REGION]))
         self.rows = lambda: [{}]
-        self.step("cert-retire", step="orphan", certificate=orphan.rsplit("/", 1)[1])
+        name = orphan.rsplit("/", 1)[1]
+        for used in (["listener"], None):  # None: ACM did not say whether something uses it
+            self.a.certificates[REGION][orphan]["used"] = used
+            self.refused("not_an_unused_orphan", "cert-retire", step="orphan", certificate=name)
+        self.a.certificates[REGION][orphan]["used"] = []
+        self.a.parameters[PATH % self.section] = [orphan, 2]
+        self.refused("certificate_in_use", "cert-retire", step="orphan", certificate=name)
+        self.a.parameters[PATH % self.section] = [chain.SENTINEL, 1]
+        self.number = 0
+        self.step("cert-retire", step="orphan", certificate=name)
         self.assertEqual((self.a.certificates[REGION], [k for k in self.a.objects if "orphans" in k]), ({}, ["certificates/orphans/op-00000001.json"]))
 
     def test_foreign_certificate_without_the_tags_is_left_alone(self):

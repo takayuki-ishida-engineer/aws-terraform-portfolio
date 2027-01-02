@@ -160,8 +160,10 @@ def delete_request(policy, identity, uid):
 
 
 def validate_metadata_response(identity, status, body):
-    """Metadata of the requested object, or None when it does not exist (404)."""
+    """Metadata of the requested object, or None when it does not exist (404; for a Secret only a trusted NotFound)."""
     if status == 404:
+        if identity["kind"] == "Secret":  # the cleanup receipt records this answer as the proof of absence
+            need(trusted_not_found("", "secrets", identity["name"], status, body), "not_found_untrusted")
         return None
     need(status != 403, "forbidden")
     need(status == 200, "unexpected_status")

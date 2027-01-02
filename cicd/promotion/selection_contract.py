@@ -830,6 +830,23 @@ def _bootstrap_security(binder, doc, inputs, now, bundle, raw):
     check(ownership_sha256(observed) == inputs["expected_ownership_sha256"], "BOOTSTRAP_OWNERSHIP_MISMATCH")
 
 
+def _require_documents(binder, item, anchored):
+    """Every hash in a readback names a document that was delivered with it. A repository without a policy has one
+    too: the answer of the service that says so."""
+    if type(item) is list:
+        for child in item:
+            _require_documents(binder, child, anchored)
+    if type(item) is dict:
+        for name, value in item.items():
+            # A role without a permissions boundary (the default of delivery_pipeline) has no document for it.
+            if name == "permissions_boundary_sha256" and value is None:
+                continue
+            if name.endswith("_sha256"):
+                check(binder._sec_hash(value) in anchored)
+            else:
+                _require_documents(binder, value, anchored)
+
+
 def _proof(binder, context, obs, subject, bundle, reference, inputs, now, documents, reserved):
     # Raw evidence comes from the independent reader, never a path, flag or
     # environment variable. This comparison does not issue verifier receipts.
@@ -889,20 +906,9 @@ def _proof(binder, context, obs, subject, bundle, reference, inputs, now, docume
         anchored[sha(data)] = data
     check(anchored.pop(sha(raw)) == raw)
 
-    def require_documents(item):
-        if type(item) is list:
-            for child in item:
-                require_documents(child)
-        if type(item) is dict:
-            for name, value in item.items():
-                if name.endswith("_sha256") and value is not None:
-                    check(binder._sec_hash(value) in anchored)
-                else:
-                    require_documents(value)
-
     for name, value in doc.items():
         if name.endswith(("_readback", "_document", "_documents", "_binding")) or name in ("producer", "repository_generation"):
-            require_documents(value)
+            _require_documents(binder, value, anchored)
     parsed = {k: binder._strict(v, 4_000_000) for k, v in anchored.items()
               if v.lstrip().startswith((b"{", b"["))}
     if build:

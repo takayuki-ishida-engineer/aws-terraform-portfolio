@@ -1,6 +1,6 @@
 """Binding of handoff bundles for selection_contract, using the read-only INT-00 schemas.
 
-This extends the functions of scripts/ci/draft_interface_binding.py, which stays unchanged for the
+This extends the functions of scripts/ci/draft_interface_binding.py, which stays a separate file for the
 contract tests. The registered catalogs do not hold the later edges yet, so every binding that
 needs them is refused until they are adopted.
 
@@ -533,13 +533,36 @@ def _selection_edge(edge_id, envelope, *, consumer_phase, expected_scope, contex
                  compiled=compiled, generation_context=context, snapshot=snapshot)
 
 
+def _network_projection(edge_id, envelope, context, scope, proof, now):
+    """Bind a network payload to its project. False means that a v1 payload came without its binding (network_v1_rule)."""
+    if envelope["interface_id"] == "network-v2":
+        require(envelope["payload"]["scope"] == scope, "network-scope")
+    if edge_id not in ("E009", "E010"):
+        require(proof is None, "unexpected-network-binding")
+        return True
+    if proof is None:
+        return False
+    require(isinstance(proof, dict) and set(proof) == {"network_v2", "receipt", "evidence_ref"}, "network-proof")
+    ref = proof["evidence_ref"]
+    require(isinstance(ref, str) and ref in envelope["evidence_refs"], "network-proof-ref")
+    # The verified evidence record of the trusted context pins the receipt.
+    bound = compose_network_v1_binding(envelope["payload"], proof["network_v2"], proof["receipt"],
+                                       expected_receipt_digest=context["evidence_catalog"][ref]["sha256"],
+                                       expected_scope=scope, now=now)
+    require(bound["state_identity"] == envelope["state_identity"]
+            and bound["source_commit"] == envelope["source_commit"], "network-origin")
+    return True
+
+
 def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes,
               context_digest, predicate_value=None, now, producer_snapshot_bytes=None, profile_observation=None,
               security_observation=None, delivery_observation=None, egress_vault_observation=None,
-              dependency_observation=None):
+              dependency_observation=None, network_binding=None):
     generation = _generation(edge_id)
+    require(network_binding is None or edge_id in ("E009", "E010"), "unexpected-network-binding")
     if edge_id in _NOTIFICATION_ROWS or edge_id in DEPENDENT_SOURCE_EDGES or (edge_id in LEGACY_SOURCE_REGISTER and
             (profile_observation is not None or dependency_observation is not None)):
+        require(network_binding is None, "unexpected-network-binding")  # its source readback holds the binding
         require(security_observation is delivery_observation is egress_vault_observation is None,
                 "unexpected-dependency-argument")
         require(predicate_value is None and consumer_phase == _SOURCE_ROWS[edge_id][3], "dependency-request")
@@ -589,7 +612,7 @@ def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_byte
     require(producer_snapshot_bytes is None, "unexpected-snapshot")
     result = _bind(edge_id, envelope, consumer_phase=consumer_phase, expected_scope=expected_scope,
                    context_bytes=context_bytes, context_digest=context_digest, predicate_value=predicate_value,
-                   now=now, compiled=catalog())
+                   now=now, compiled=catalog(), network_binding=network_binding)
     if (edge_id == "E062" and isinstance(expected_scope, dict) and expected_scope.get("environment") == "prod"
             and result["status"] == "READY_OFFLINE"):
         return {"status":"BLOCKED", "reason":"e062-producer-output-required"}
@@ -597,7 +620,7 @@ def bind_edge(edge_id, envelope, *, consumer_phase, expected_scope, context_byte
 
 
 def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, context_digest,
-          predicate_value, now, compiled, generation_context=None, snapshot=None):
+          predicate_value, now, compiled, generation_context=None, snapshot=None, network_binding=None):
     edges, versions, roots, check_envelope, check_context, payloads = compiled
     upgraded = generation_context is not None
     require(edge_id not in DEPENDENT_SOURCE_EDGES and edge_id not in EGRESS_VAULT_EDGES and edge_id not in DELIVERY_EDGES and edge_id not in SECURITY_EDGES and edge_id not in STORAGE_EDGES and upgraded == (edge_id in SELECTION_EDGES), "generation-binding-not-registered")
@@ -692,6 +715,8 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
         require(item is not None and item["status"] == "VERIFIED" and item["scope"] == scope
                 and item["class"] == "OFFLINE" and item["subject"] == subject and instant(item["expires_at"]) > now,
                 "evidence-scope-or-freshness")
+    if not _network_projection(edge_id, envelope, context, scope, network_binding, now):
+        return {"status": "BLOCKED", "reason": "network-binding-missing"}
     result = {"status": "READY_OFFLINE", "edge": edge_id, "payload": envelope["payload"]}
     if upgraded:
         result.update(activation_permitted=False, source_commit=envelope["source_commit"],
@@ -702,7 +727,7 @@ def _bind(edge_id, envelope, *, consumer_phase, expected_scope, context_bytes, c
 
 def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, context_digest, now,
               producer_snapshots=None, profile_observation=None, security_observations=None, delivery_observations=None,
-              egress_vault_observations=None, dependency_observations=None):
+              egress_vault_observations=None, dependency_observations=None, network_bindings=None):
     """Resolve the entire requested phase set against a single inventory."""
     require(type(root) is str and isinstance(phases, (list, tuple)) and all(type(p) is str for p in phases)
             and len(phases) == len(set(phases)) > 0, "invalid-root-selection")
@@ -747,6 +772,9 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
     require(all(phase in known and phase.split(":", 1)[0] == root for phase in phases), "unknown-root-phase")
     incoming = {edge: row for edge, row in edges.items() if row["consumer"] in phases}
     require(isinstance(envelopes, dict) and set(envelopes) <= incoming.keys(), "unexpected-root-envelope")
+    proofs = {} if network_bindings is None else network_bindings
+    require(isinstance(proofs, dict) and set(proofs) <= ((incoming.keys() & {"E009", "E010"}) - dependencies),
+            "unexpected-network-binding")
     candidates = {row["required_when"] for row in incoming.values() if row["required_when"]}
     require(isinstance(predicates, dict) and set(predicates) <= candidates, "unexpected-root-predicate")
     snapshots = {} if producer_snapshots is None else producer_snapshots
@@ -790,7 +818,8 @@ def bind_root(root, phases, scope, envelopes, predicates, *, context_bytes, cont
             results[edge] = _selection_edge(edge, envelopes.get(edge), **params, authenticated=authenticated,
                                             producer_snapshot_bytes=snapshots.get(edge))
         else:
-            results[edge] = _bind(edge, envelopes.get(edge), **params, compiled=compiled)
+            results[edge] = _bind(edge, envelopes.get(edge), **params, compiled=compiled,
+                                  network_binding=proofs.get(edge))
     if inbound:
         _egress_vault_group(results, inbound, envelopes, observations, reviews)
     if delivery:

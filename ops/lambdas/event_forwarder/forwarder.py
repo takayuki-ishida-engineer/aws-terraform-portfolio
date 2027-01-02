@@ -6,7 +6,9 @@ Inputs it understands, each arriving as an SNS notification in the SQS body:
 - CloudWatch alarm state changes (AlarmName, NewStateValue, ...).
 - Alertmanager notifications sent with the SNS receiver whose message template renders
   the webhook JSON shape ({"alerts": [...]}).
-- Already normalised events ({"normalized": {...}}) published by other automation.
+- Already normalised events ({"normalized": {...}}) published by other automation. Their source is the
+  topic or queue that delivered them, never a text field (infra/catalog/event-routes.json).
+An event without a time of occurrence is refused. Plain text takes the time of its SNS notification.
 
 Security:
 - HTTPS only, and the endpoint host must be in ALLOWED_HOSTS.
@@ -19,6 +21,9 @@ Reliability:
   batchItemFailures, so SQS retries it and moves it to the DLQ after maxReceiveCount.
 - Non-retryable responses (other 4xx) are also returned, counted as
   PermanentFailure and land in the DLQ for investigation; nothing is dropped silently.
+- One run delivers at most MAX_NEW events of a message, and it starts no delivery that the time limit of
+  the function could cut off. The rest waits for the next receive, where the delivered ones are known as
+  duplicates.
 - Conditional claims prevent automatic resend of ambiguous deliveries. Generic keys track event
   status. Vendor delivery keys distinguish SQS messages and alert positions.
 """
@@ -41,6 +46,8 @@ LOG.setLevel(logging.INFO)
 SEVERITIES = ("critical", "major", "minor", "warning", "info", "ok")
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 MAX_TEXT = 1024
+MAX_NEW = 100
+RESERVE_SECONDS = 4  # for the table writes around one call
 
 _secret_cache = {"value": None, "expires": 0.0}
 
@@ -95,13 +102,13 @@ def _text(value):
     return str(value)[:MAX_TEXT] if value is not None else ""
 
 
-def normalize(message, environment):
-    """Return a list of normalised events from one SNS message body (dict or str)."""
+def normalize(message, environment, transport=None, sent_at=None):
+    """Return every event of one SNS message body (dict or str). `transport` is the ARN of its topic or queue."""
     if isinstance(message, str):
         try:
             message = json.loads(message)
         except ValueError:
-            message = {"normalized": {"title": message, "severity": "warning", "status": "open", "source": "sns"}}
+            message = {"normalized": {"title": message, "severity": "warning", "status": "open", "occurred_at": sent_at}}
     if not isinstance(message, dict):
         raise Permanent("message is not an object")
     if "normalized" in message:
@@ -110,7 +117,9 @@ def normalize(message, environment):
         version = message["normalized"].get("schema_version", 1) if isinstance(message["normalized"], dict) else None
         if type(version) is not int or version != 1:
             raise Permanent("unsupported event version")
-        items = [message["normalized"]]
+        if not transport:
+            raise Permanent("unknown transport")
+        items = [{**message["normalized"], "source": transport}]
     elif "AlarmName" in message:
         state = message.get("NewStateValue")
         items = [{
@@ -125,7 +134,7 @@ def normalize(message, environment):
         }]
     elif isinstance(message.get("alerts"), list):
         items = []
-        for alert in message["alerts"][:100]:
+        for alert in message["alerts"]:
             labels = alert.get("labels") or {}
             annotations = alert.get("annotations") or {}
             firing = alert.get("status") != "resolved"
@@ -146,18 +155,20 @@ def normalize(message, environment):
     for item in items:
         severity = item.get("severity") if item.get("severity") in SEVERITIES else "warning"
         status = item.get("status") if item.get("status") in ("open", "closed") else "open"
+        if not item.get("occurred_at"):
+            raise Permanent("event without a time")
         title = _text(item.get("title")) or "untitled"
         key = item.get("dedupe_key") or hashlib.sha256(title.encode()).hexdigest()
         events.append({
             "schema_version": 1,
-            "source": _text(item.get("source") or "unknown"),
+            "source": _text(item["source"]),
             "title": title,
             "description": _text(item.get("description")),
             "severity": severity,
             "status": status,
             "resource": _text(item.get("resource")),
             "environment": environment,
-            "occurred_at": _text(item.get("occurred_at")),
+            "occurred_at": _text(item["occurred_at"]),
             "dedupe_key": _text(key),
             "labels": item.get("labels") or {},
         })
@@ -754,9 +765,14 @@ def handler(event, context, config=None, table=None, opener=None, secret_client=
                 succeeded.add(message_id)
                 continue
             envelope = _strict_json(record["body"].encode(),262144)
-            body = envelope.get("Message", envelope) if isinstance(envelope, dict) else envelope
-            mode = config.get("delivery_mode", "generic")
-            for index, item in enumerate(normalize(body, config["environment"])):
+            notice = envelope if isinstance(envelope, dict) and "Message" in envelope else {}
+            transport = notice.get("TopicArn") if notice else record.get("eventSourceARN")
+            mode, delivered = config.get("delivery_mode", "generic"), 0
+            for index, item in enumerate(normalize(notice.get("Message", envelope), config["environment"], transport, notice.get("Timestamp"))):
+                # Before the claim, so that the next receive finds the rest untouched.
+                if delivered == MAX_NEW or (context is not None and
+                                            context.get_remaining_time_in_millis() < 1000 * (config["timeout"] + RESERVE_SECONDS)):
+                    raise RetryLater("more events than one run delivers")
                 delivery_item = item
                 if mode != "generic":
                     if not isinstance(message_id, str) or not message_id:
@@ -777,6 +793,7 @@ def handler(event, context, config=None, table=None, opener=None, secret_client=
                     _finish_delivery(table,claim,None)
                     raise
                 _finish_delivery(table,claim,config["dedupe_ttl"])
+                delivered += 1
                 _emf(config, "Delivered")
         except RetryLater as error:
             LOG.warning("delivery unresolved")

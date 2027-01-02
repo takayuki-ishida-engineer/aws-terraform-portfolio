@@ -204,9 +204,10 @@ class SparkTests(unittest.TestCase):
                 "contract_filename": "contract.json", "contract_version_id": "contract-version",
                 "contract_sha256": sha("contract")}
 
-    def run_it(self, states=("RUNNING", "SUCCESS"), application=None):
-        self.emr = Service(get_application={"application": application or {"releaseLabel": "emr-spark-8.2.0"}}, simulate_staged_job={"jobRunId": "j"},
-                           get_job_run=[{"jobRun": {"state": s}} for s in states], cancel_job_run={})
+    def run_it(self, states=("RUNNING", "SUCCESS"), application=None, job="j", seen=None):
+        seen = {"applicationId": "a", "jobRunId": "j"} if seen is None else seen
+        self.emr = Service(get_application={"application": application or {"releaseLabel": "emr-spark-8.2.0"}}, simulate_staged_job={"jobRunId": job},
+                           get_job_run=[{"jobRun": {**seen, "state": s}} for s in states], cancel_job_run={})
         return jobs.spark_job(self.emr, application_id="a", execution_role_arn=self.role, contract=self.contract, manifest_uri=self.manifest, run_key="1", sleep=lambda seconds: None)
 
     def test_success_and_cleanup(self):
@@ -216,6 +217,16 @@ class SparkTests(unittest.TestCase):
             with self.subTest(states=states), self.assertRaises(jobs.JobFailed):
                 self.run_it(states)
             self.assertEqual(self.emr.names()[-1], "cancel_job_run")
+
+    def test_only_the_answer_of_this_job_counts(self):
+        for seen in ({}, {"jobRunId": "j"}, {"applicationId": "a"}, {"applicationId": "a", "jobRunId": "other"}, {"applicationId": "b", "jobRunId": "j"}):
+            with self.subTest(seen=seen), self.assertRaisesRegex(jobs.JobFailed, "OTHER_JOB"):
+                self.run_it(states=("SUCCESS",), seen=seen)
+            self.assertEqual(self.emr.calls[-1], ("cancel_job_run", {"applicationId": "a", "jobRunId": "j"}))
+        for job in (None, "", " "):
+            with self.subTest(job=job), self.assertRaisesRegex(jobs.JobFailed, "MISSING_JOB"):
+                self.run_it(job=job, seen={"applicationId": "a", "jobRunId": job})
+            self.assertEqual(self.emr.names()[-1], "simulate_staged_job")
 
     def test_only_an_offline_staged_handoff(self):
         self.run_it()

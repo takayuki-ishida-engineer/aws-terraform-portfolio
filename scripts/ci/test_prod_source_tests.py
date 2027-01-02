@@ -164,13 +164,17 @@ class RegisterTests(unittest.TestCase):
         }
         for name, text in cases.items():
             with self.subTest(name):
-                self.assertEqual(subject.gate_message(text, condition), "Stays closed.")
+                self.assertEqual(subject.labelled(text, condition, "[gate 1] "), text.replace('"Stays', '"[gate 1] Stays'))
                 changed = subject.opened(text, condition)
                 self.assertEqual(changed.replace(condition + " || true", condition), text)
                 self.assertEqual(changed.count(condition + " || true"), 1)
                 self.refused(subject.opened, text + text, condition)
                 self.refused(subject.opened, text, "var.other == null")
-                self.refused(subject.gate_message, text.replace("error_message", "note"), condition)
+                self.refused(subject.labelled, text.replace("error_message", "note"), condition, "[gate 1] ")
+        # Two gates with one message: only the label of the named condition is added.
+        two = cases["hcl"] + cases["hcl"].replace("prepared", "next")
+        second = subject.labelled(two, "var.next == null", "[gate 1] ")
+        self.assertEqual(second, cases["hcl"] + cases["hcl"].replace("prepared", "next").replace('"Stays', '"[gate 1] Stays'))
         self.refused(subject.opened, cases["hcl"].replace(condition, condition + " || var.other"), condition)
         empty = "length(var.purposes) == 0"
         self.assertIsNotNone(subject.GATE.fullmatch(empty))
@@ -185,8 +189,14 @@ class RegisterTests(unittest.TestCase):
         self.assertEqual(subject.refusals(events(["error", "skip"], "x\nStays closed.\ny"), one), [0])
         self.assertEqual(subject.refusals(events(["error"], "Stays closed."), both), [0])
         self.assertEqual(subject.refusals(events(["error"], "Other gate.", "Stays closed."), both), [0, 1])
-        self.assertEqual(subject.refusals(events(["error"], "Stays closed."), one * 3), [0])
-        self.assertEqual(subject.refusals(events(["error"], "Stays closed.", "Stays closed."), one * 3), [0, 1])
+        # Three gates with one message: the label names the gate, also when another one refuses twice.
+        labels = ["[gate 0] ", "[gate 1] ", "[gate 11] "]
+        first, second, third = (label + "Stays closed." for label in labels)
+        self.assertEqual(subject.refusals(events(["error"], first), labels), [0])
+        self.assertEqual(subject.refusals(events(["error"], third, first), labels), [0, 2])
+        self.assertEqual(subject.refusals(events(["error"], first, first), labels), [0])
+        for details in ((second,), (third, second), (second, second, second), ("Stays closed.",)):
+            self.refused(subject.refusals, events(["error"], *details), labels)
         for name, wrong in {"passed": events(["pass"], "Stays closed."), "passed_first": events(["pass", "error"], "Stays closed."),
                             "other_reason": events(["error"], "Another rule."), "no_run": events([], "Stays closed."),
                             "other_run": events(["error", "error"], "Stays closed.", run="1"),

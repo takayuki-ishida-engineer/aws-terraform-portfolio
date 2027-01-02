@@ -41,13 +41,13 @@ variable "sensitive_bucket_arns" {
 }
 
 variable "operation_table_arns" {
-  description = "Operations tables whose item access is recorded."
+  description = "Operations tables whose item access is recorded: the four tables of the operations root and the project's own -ddb- tables."
   type        = set(string)
   default     = []
   nullable    = false
   validation {
-    condition     = alltrue([for a in var.operation_table_arns : can(regex("^arn:aws:dynamodb:${var.scope.region}:${var.scope.account_id}:table/${var.scope.project}-${var.scope.environment}-[a-z0-9-]+$", a))])
-    error_message = "operation_table_arns must be exact tables of the project in this account and Region."
+    condition     = alltrue([for a in var.operation_table_arns : can(regex("^arn:aws:dynamodb:${var.scope.region}:${var.scope.account_id}:table/(ops-(findings|operations|analysis|idempotency)|${var.scope.project}-${var.scope.environment}-ddb-[a-z0-9-]+)$", a))])
+    error_message = "Use the exact operations table ARNs of this account and Region."
   }
 }
 

@@ -77,6 +77,13 @@ class ProfileRuleTests(unittest.TestCase):
         self.assertEqual(flags["security.securityhub_unified"]["state"], "SELECTED")
         refused = subject.effective(changed("R3", {"ebs_csi_persistence": True}), DATA)["ebs_csi_persistence"]
         self.assertEqual(refused, {"desired": True, "effective": False, "state": "BLOCKED"})
+        self.assertEqual(flags["observability.profile"], {"desired": "aws_native", "effective": "aws_native", "state": "SELECTED"})
+        self.assertEqual(flags["backup.vault_lock_mode"], {"desired": "governance", "effective": "governance", "state": "SELECTED"})
+        self.assertEqual(subject.effective(PROFILES["R3"], DATA)["observability.profile"], {"desired": "datadog", "effective": False, "state": "BLOCKED"})
+        lock = {"backup.vault_lock_mode": "compliance"}
+        self.assertEqual(subject.effective(changed("R3", lock), DATA)["backup.vault_lock_mode"], {"desired": "compliance", "effective": False, "state": "BLOCKED"})
+        approved = subject.effective(changed("R3", lock, owner_approvals={"D-13": "AP-SAMPLE"}), DATA)["backup.vault_lock_mode"]
+        self.assertEqual(approved, {"desired": "compliance", "effective": "compliance", "state": "SELECTED"})
 
     def test_strict_is_never_weaker_than_baseline(self):
         for name in ("R2", "R3", "R5", "R6"):

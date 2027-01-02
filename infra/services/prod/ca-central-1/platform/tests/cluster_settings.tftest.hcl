@@ -66,3 +66,15 @@ run "enforcement_without_its_decision_is_refused" {
   }
   expect_failures = [var.network_policy_enforcement]
 }
+
+run "the_monitoring_exclusion_is_no_plain_tag" {
+  command = plan
+  module {
+    source = "../../../../modules/eks_platform"
+  }
+  variables {
+    tags         = { GuardDutyManaged = "false" }
+    default_tags = { GuardDutyManaged = "false" }
+  }
+  expect_failures = [var.tags, var.default_tags]
+}

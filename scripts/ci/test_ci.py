@@ -2299,7 +2299,10 @@ class ImpactTests(unittest.TestCase):
                 (ledger / path.name).write_bytes(raw)
                 manifest.append(path.name + "=" + digest(raw) + "\n")
             current = {name: (source / name).read_bytes() for name in (snapshot, index)}
-            # Substitute a smaller historical fixture for the exact recovery pins.
+            # Substitute a smaller historical fixture for the exact recovery pins. The spent exception of the Guard
+            # keeps the hash of the harvester of its time, so a later harvester is pinned for this copy only.
+            self.assertRegex(hook["HARVEST"], r"\A[0-9a-f]{64}\Z")
+            harvester = digest((root / validator).read_bytes())
             previous = {name: b"fixture-old" for name in current}
             pins = {name: (digest(previous[name]), digest(current[name])) for name in current}
             for name, raw in previous.items():
@@ -2313,8 +2316,10 @@ class ImpactTests(unittest.TestCase):
 
             with patch.dict(evaluate.__globals__, REPO=root, PROJECTIONS=pins,
                             RECOVERED=digest("".join(manifest).encode()), EXPECTED_FILES=len(manifest) + 1,
-                            NEXT_RUN=999):
+                            NEXT_RUN=999, HARVEST=harvester):
                 self.assertEqual(evaluate(event(snapshot))[0], "ask")
+                with patch.dict(evaluate.__globals__, HARVEST="0" * 64):
+                    self.assertEqual(evaluate(event(snapshot))[0], "deny")
                 self.assertEqual(evaluate(event(index))[0], "deny")
                 for bad in ({"old_string": ""}, {"new_string": "{}"}, {"replace_all": True},
                             {"file_path": str(ledger) + "/./" + snapshot},
@@ -2366,7 +2371,7 @@ class ImpactTests(unittest.TestCase):
                 retained = "".join(v for v in manifest if not v.startswith(str(latest["id"]) + "-"))
                 with patch.dict(evaluate.__globals__, PROJECTIONS=single, RECOVERY_TIME=stamp,
                                 RECOVERED=digest(retained.encode()), EXPECTED_FILES=len(manifest),
-                                NEXT_RUN=latest["number"]):
+                                NEXT_RUN=latest["number"], HARVEST=harvester):
                     self.assertEqual(evaluate(event(snapshot))[0], "ask")
                     for key, value in (("attempt", True), ("number", float(latest["number"])),
                                        ("id", latest["id"] + 1)):

@@ -257,7 +257,7 @@ external chart-named webhook TLS Secret must exist before controller startup.
 
 | Ordered stage | Objects | Responsibilities / external readiness barrier |
 | --- | ---: | --- |
-| namespaces | 2 | istio-system and `<project>-ingress`, restricted Pod security and revision labels |
+| namespaces | 2 | istio-system and `<project>-ingress`, both with the restricted Pod security labels; revision label on `<project>-ingress` |
 | base | 16 | 15 pinned Istio CRDs and validator; CRDs established before custom resources |
 | controller | 13 | 2 pinned LBC CRDs, Deployment/Service, external-IRSA SA, narrowed cluster and namespaced RBAC, two webhooks; external TLS Secret, role effectiveness and webhook readiness required |
 | istiod | 12 | revision `<project>-v1`, SA, config, roles, Deployment/Service, injector/validator; required external cacerts and ready injection/validation CA |

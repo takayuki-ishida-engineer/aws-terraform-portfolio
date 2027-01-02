@@ -63,6 +63,11 @@ class EnvelopeTests(unittest.TestCase):
         """A CloudWatch alarm that names another source in its text stays a CloudWatch alarm."""
         event = self.forwarder().normalize({"AlarmName": "a", "NewStateValue": "ALARM", "StateChangeTime": "2027-01-04T00:00:00Z", "source": "alertmanager"}, "prod")[0]
         self.assertEqual(event["source"], "cloudwatch")
+        topic, body = "arn:aws:sns:ca-central-1:000000000000:project-prod-sns-alerts", {"title": "a", "source": "cloudwatch", "occurred_at": "2027-01-04T00:00:00Z"}
+        event = self.forwarder().normalize({"normalized": body}, "prod", topic)[0]
+        self.assertEqual((event["source"], event_routes.envelope(CATALOG, event)), (topic, "OK"))
+        event = self.forwarder().normalize("plain text", "prod", topic, "2027-01-04T00:00:00Z")[0]
+        self.assertEqual((event["source"], event_routes.envelope(CATALOG, event)), (topic, "OK"))
 
 
 if __name__ == "__main__":

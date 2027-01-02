@@ -235,12 +235,20 @@ variable "tags" {
   type        = map(string)
   default     = {}
   nullable    = false
+  validation {
+    condition     = !contains(keys(var.tags), "GuardDutyManaged")
+    error_message = "GuardDutyManaged is reserved for the reviewed exclusion (guardduty_agent_exclusion)."
+  }
 }
 variable "default_tags" {
   description = "The root's provider default_tags (project, env, managed). Applied only where provider default_tags do not reach: EC2 instances and EBS volumes launched from the node launch template."
   type        = map(string)
   default     = {}
   nullable    = false
+  validation {
+    condition     = !contains(keys(var.default_tags), "GuardDutyManaged")
+    error_message = "GuardDutyManaged is reserved for the reviewed exclusion (guardduty_agent_exclusion)."
+  }
 }
 
 variable "node_permissions_boundary_arn" {

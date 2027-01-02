@@ -149,6 +149,12 @@ run "stg_promotes_from_dev_only" {
     condition     = strcontains(aws_iam_role_policy.promote["this"].policy, "project-dev-ecr-sample") && !strcontains(aws_iam_role_policy.promote["this"].policy, "ecr:BatchDeleteImage")
     error_message = "The promote role pulls DEV and never deletes images."
   }
+  assert {
+    condition = toset(flatten([for s in jsondecode(aws_iam_role_policy.publish.policy).Statement : s.Action if startswith(s.Action[0], "ecr:")])) == toset([
+      "ecr:GetAuthorizationToken", "ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer",
+    ])
+    error_message = "Outside DEV only the promote role writes an image."
+  }
 }
 
 run "prod_refuses_dev_sources" {

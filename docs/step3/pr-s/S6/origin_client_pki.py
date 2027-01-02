@@ -58,7 +58,8 @@ def validate_client(certificate, truststore, readback, *, now, expected_pin, app
                                 **options)
         match = re.fullmatch(rb"serial=([0-9A-F]+)\r?\n", serial.stdout)
         need(serial.returncode == 0 and bool(match), "pki-invalid-leaf")
-        need(match[1].decode() not in revoked["serials"], "pki-revoked")
+        # As numbers: a list may write the serial 0AB and openssl prints AB, or the other way round.
+        need(int(match[1], 16) not in {int(item, 16) for item in revoked["serials"]}, "pki-revoked")
         result = subprocess.run(["/usr/bin/openssl","verify","-no-CAfile","-no-CApath","-no-CAstore",
                                  "-purpose","sslclient","-attime",str(now),"-trusted",str(ca),str(leaf)],
                                 **options)
