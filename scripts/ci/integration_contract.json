@@ -522,7 +522,7 @@
         "scripts/ci/test_dependency_updates.py": "62bd4d9f502dd7b1f6d3b7d7ff2e6cdb7225db21",
         "scripts/ci/test_dev_inventory.py": "981986de5f1a531e28afa35f7eaf68007bb66c51",
         "scripts/ci/test_draft_ci_route.py": "9c9f19c8d6e5479448eaf70aef096ff701c679a8",
-        "scripts/ci/test_draft_interface_binding.py": "faabf4da2a84eb6043715dd491d8618061fe3de3",
+        "scripts/ci/test_draft_interface_binding.py": "7c6cfa3eea139b0c0cdd96699ee5d7fe2febfa3e",
         "scripts/ci/test_draft_large_change.py": "7dfea49fc3a0d00220e324ff2cb48fdcc8698f95",
         "scripts/ci/test_draft_queue_readback.py": "4eeb81a49d3d9c23c63cc3a4eb758d5dc525ea76",
         "scripts/ci/test_draft_rest_origin_binding.py": "67ae4ca4c9f707e0cb116b3b38cc751506cd64a7",
@@ -558,7 +558,7 @@
         "scripts/local-workflow/test_guard_g2_004_adapter.py": "32fc7cb27df8647155a282061f5d834f7ef7b131",
         "scripts/local-workflow/test_k8s_certs.py": "052f8b27a63cdb24209bf513f7bec5c0373c1acd",
         "scripts/local-workflow/test_k8s_certs_receipt.py": "5610396cbdacf2e720bbf2830118ef053115643a",
-        "scripts/local-workflow/test_k8s_runtime.py": "95aa94e81e7df92be6bf09f5ab76fc7b094028dd",
+        "scripts/local-workflow/test_k8s_runtime.py": "854dd191a4721456febfe0539cdc4bd5b42a1a48",
         "scripts/local-workflow/test_k8s_runtime_destroy.py": "48a9b875e67099918269a98d67de1196224000bf",
         "scripts/local-workflow/test_k8s_runtime_receipt.py": "0e25d520d1b3baba1c1597fbe394022e37486f64",
         "scripts/local-workflow/test_local_workflow.py": "2e3726a3f4784953538b637af60ae7783aef54d5",
@@ -1269,7 +1269,7 @@
           "scripts/ci/test_draft_ci_route.py:8:import subprocess",
           "scripts/ci/test_draft_ci_route.py:9:import tempfile",
           "scripts/ci/test_draft_interface_binding.py:1:from copy import deepcopy",
-          "scripts/ci/test_draft_interface_binding.py:252:from draft_interface_binding import B05_PROFILES, bind_b05_profile",
+          "scripts/ci/test_draft_interface_binding.py:258:from draft_interface_binding import B05_PROFILES, bind_b05_profile",
           "scripts/ci/test_draft_interface_binding.py:2:from datetime import datetime, timezone",
           "scripts/ci/test_draft_interface_binding.py:3:import hashlib",
           "scripts/ci/test_draft_interface_binding.py:4:import importlib.util",
@@ -1899,7 +1899,7 @@
           "scripts/local-workflow/test_k8s_certs_receipt.py:1147:with mock.patch(\"subprocess.run\", side_effect=AssertionError(\"no process may start\")) as run, \\",
           "scripts/local-workflow/test_k8s_certs_receipt.py:1195:with mock.patch(\"subprocess.run\", side_effect=AssertionError(\"no process may start\")) as run:",
           "scripts/local-workflow/test_k8s_certs_receipt.py:1205:with mock.patch(\"subprocess.run\", side_effect=AssertionError(\"no process may start\")):",
-          "scripts/local-workflow/test_k8s_runtime.py:705:real_run = subprocess.run",
+          "scripts/local-workflow/test_k8s_runtime.py:708:real_run = subprocess.run",
           "scripts/local-workflow/test_k8s_runtime_receipt.py:845:with mock.patch(\"subprocess.run\", side_effect=AssertionError(\"no process may start\")) as runner, \\",
           "scripts/local-workflow/test_local_workflow.py:110:subprocess.run([\"git\", \"init\", \"-q\", str(base / \"repo\")], check=True)",
           "scripts/local-workflow/test_local_workflow.py:1169:subprocess.run([\"git\", \"-C\", str(repo), \"add\", \".gitignore\", str(root / \"variables.tf\"), str(lock)], check=True, capture_output=True)",
@@ -2071,7 +2071,7 @@
           "scripts/ci/test_dependency_updates.py=62bd4d9f502dd7b1f6d3b7d7ff2e6cdb7225db21",
           "scripts/ci/test_dev_inventory.py=981986de5f1a531e28afa35f7eaf68007bb66c51",
           "scripts/ci/test_draft_ci_route.py=9c9f19c8d6e5479448eaf70aef096ff701c679a8",
-          "scripts/ci/test_draft_interface_binding.py=faabf4da2a84eb6043715dd491d8618061fe3de3",
+          "scripts/ci/test_draft_interface_binding.py=7c6cfa3eea139b0c0cdd96699ee5d7fe2febfa3e",
           "scripts/ci/test_draft_large_change.py=7dfea49fc3a0d00220e324ff2cb48fdcc8698f95",
           "scripts/ci/test_draft_queue_readback.py=4eeb81a49d3d9c23c63cc3a4eb758d5dc525ea76",
           "scripts/ci/test_draft_rest_origin_binding.py=67ae4ca4c9f707e0cb116b3b38cc751506cd64a7",
@@ -2112,7 +2112,7 @@
           "scripts/local-workflow/test_guard_g2_004_adapter.py=32fc7cb27df8647155a282061f5d834f7ef7b131",
           "scripts/local-workflow/test_k8s_certs.py=052f8b27a63cdb24209bf513f7bec5c0373c1acd",
           "scripts/local-workflow/test_k8s_certs_receipt.py=5610396cbdacf2e720bbf2830118ef053115643a",
-          "scripts/local-workflow/test_k8s_runtime.py=95aa94e81e7df92be6bf09f5ab76fc7b094028dd",
+          "scripts/local-workflow/test_k8s_runtime.py=854dd191a4721456febfe0539cdc4bd5b42a1a48",
           "scripts/local-workflow/test_k8s_runtime_apply.py=392d75142b98937397ffbe67d000f4f18b92f63e",
           "scripts/local-workflow/test_k8s_runtime_destroy.py=48a9b875e67099918269a98d67de1196224000bf",
           "scripts/local-workflow/test_k8s_runtime_destroy_foundation.py=aca27152a38d8a515d8e7015eac1cd2ed771fb7f",
@@ -2206,7 +2206,7 @@
         "requalification": {
           "protected_base": "1105f83b33eff727f830a7ef7300a3087e69357a",
           "decision": "OD-MAINT-CLOSURE-20270102-01",
-          "scope_sha256": "af23af384012f7eb6444f0dc1a06be7f8ddc3b3f26f1770aaa2a5d82d0901850"
+          "scope_sha256": "59d13c1fae317486f770fccda4ef588c73fb1078758d739f4d9f79e4af28afdc"
         }
       },
       "qualified_terraform_lock_blobs": [
