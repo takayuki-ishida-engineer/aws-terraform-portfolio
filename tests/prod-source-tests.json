@@ -3986,7 +3986,7 @@
       ]
     },
     "scripts/ci/test_prod_source_tests.py": {
-      "sha256": "2986eebcced9216a8f8b4d1ca96980b1e2ec036496f64f728bff2011166fccc8",
+      "sha256": "5b51cb9cd4a049bc773b27cf02aceca06b4ca1eea0ad2324d5adb791845b332f",
       "tests": [
         "LocalEvidenceTests.test_child_protocol_and_partial_results",
         "LocalEvidenceTests.test_existing_candidates_outside_the_delta_are_visible",

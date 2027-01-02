@@ -130,8 +130,9 @@ def generate(tree=None):
     plan, runtime, runtime_apply, registry, contracts, terraform = [], [], [], [], [], []
     full_if = "${{ steps.impact.outputs.full_ci_required == 'true' }}"
     impact_only = "steps.impact.outputs.full_ci_required == 'false'"
-    moved = set(catalog.FULL_LANES["A"] + catalog.FULL_LANES["B"]) | set(
-        catalog.RUNTIME + catalog.RUNTIME_APPLY + catalog.REGISTRY)
+    lane_steps = set(catalog.FULL_LANES["A"] + catalog.FULL_LANES["B"])
+    others = {**dict.fromkeys(catalog.RUNTIME, runtime), **dict.fromkeys(catalog.RUNTIME_APPLY, runtime_apply),
+              **dict.fromkeys(catalog.REGISTRY, registry)}
     for step in steps.full:
         if step["id"] in full_only:
             continue
@@ -139,6 +140,9 @@ def generate(tree=None):
         if name == "terraform":
             plan.append(with_condition(raw, full_if, name))
             registry.append(raw)
+        if name in catalog.POLICY:
+            contracts.append(raw)
+            continue
         if name in catalog.PLAN_CHECKS:
             plan.append(with_condition(raw, full_if, name))
             block = with_condition(raw, "${{ " + impact_only + " }}", name)
@@ -148,13 +152,10 @@ def generate(tree=None):
             block = with_condition(raw, full_if, name)
         else:
             selected = "contains(fromJSON(steps.impact.outputs.selected), '%s')" % name
-            if name in catalog.RUNTIME:
-                runtime.append(with_condition(raw, "${{ " + selected + " }}", name))
-            if name in catalog.RUNTIME_APPLY:
-                runtime_apply.append(with_condition(raw, "${{ " + selected + " }}", name))
-            if name in catalog.REGISTRY:
-                registry.append(with_condition(raw, "${{ " + selected + " }}", name))
-            if name in moved:
+            if name in others:
+                others[name].append(with_condition(raw, "${{ " + selected + " }}", name))
+                continue
+            if name in lane_steps:
                 selected = impact_only + " && " + selected
             block = with_condition(raw, "${{ " + selected + " }}", name)
         terraform.append(block)
@@ -164,8 +165,8 @@ def generate(tree=None):
         name = step["id"]
         contracts.append(with_condition(with_id(step["raw"], name),
             "${{ contains(fromJSON(steps.impact.outputs.selected), '%s') }}" % name, name))
-    impact.require(len(plan) == 4 and len(registry) == len(runtime) == 2
-                   and len(runtime_apply) == 3 and len(contracts) == 4,
+    impact.require(len(plan) == 3 and len(registry) == len(runtime) == 2
+                   and len(runtime_apply) == 3 and len(contracts) == 5,
                    "job_block_inventory")
     lines = full_text.split("\n")
     start = lines.index("  " + mapping["full_ci"]["job"] + ":")

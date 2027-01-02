@@ -19,6 +19,8 @@ import runtime_test_runner as lifecycle
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = Path(__file__).with_name("terraform_lane_tasks.sh")
 A, B = catalog.FULL_LANES["A"], catalog.FULL_LANES["B"]
+# Both lanes end their first stretch before Lambda initializes its provider.
+FIRST, REST = (A[:A.index("lambda_workload")], B[:2]), (A[A.index("lambda_workload") + 1:], B[2:])
 PREP = "network platform eks_platform private_ingress vpc secrets account_policies iam cloudwatch_logs artifact_bucket http_api api rest_core tfstate registry developer_access".split()
 DOUBLE = {"tfstate", "registry", "developer_access"}
 NO_OUTPUT = {"reference", "self_tests", "r1_r2_guards"}
@@ -568,7 +570,7 @@ class Supervisor:
             done = [r["id"] for r in self.rows if r["lane"] == lane]
             require(done + [name] == catalog.FULL_LANES[lane][:len(done)+1], "submission_order")
         if name == "lambda_workload":
-            require({r["id"] for r in self.rows if r["phase"] == "run"} == set(A[:6]+B[:2])
+            require({r["id"] for r in self.rows if r["phase"] == "run"} == set(FIRST[0]+FIRST[1])
                     and not self.active and not list(self.marker.parent.iterdir()), "early_lambda")
         directory = safe(self.root / (phase + "-" + name), self.root, new=True)
         directory.mkdir(mode=0o700)
@@ -742,13 +744,13 @@ class Supervisor:
             # never a timing failure or evidence that any check passed.
             require(current["cpus"] >= 4 and current["available"] >= 8192*MIB and
                     current["free"] >= 4096*MIB, "parallel_capacity_unconfirmed")
-            self.stretch(A[:6], B[:2])
+            self.stretch(*FIRST)
             self.start("A", "lambda_workload")
             while not self.barrier():
                 self.tick()
                 time.sleep(.04)
             self.tick()
-            self.stretch(A[7:], B[2:])
+            self.stretch(*REST)
             require(self.barrier(), "missing_barrier")
             self.owner.finish()
             self.sample()

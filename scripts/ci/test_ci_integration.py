@@ -284,7 +284,7 @@ class ShardTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "unknown_impacted_step"):
             impact.sharded_report(mapping, {"selected": ["ci_policy", "foreign"], "changed": [{}], "full_ci_required": True})
         self.assertEqual(set(current["selected"]), set(mapping["steps"]["selectable"]))
-        self.assertEqual(set(current["selected_shards"]), set(mapping["full_partition"]))
+        self.assertEqual(set(current["selected_shards"]), set(mapping["shard_partition"]))
         with self.assertRaisesRegex(CatalogError, "incomplete_impact_requires_verified_full"):
             select_shards(self.mapping, [], changed_count=301, enumerated_count=300, complete=False, full=True)
 
@@ -294,14 +294,14 @@ class ShardTests(unittest.TestCase):
         mapping = impact.load_map(impact.Tree())
         report = impact.sharded_report(mapping, {"selected": ["ci_policy"], "changed": [{}], "full_ci_required": False,
                     "base": "a" * 40, "head": "b" * 40, "tested_tree": "c" * 40})
-        self.assertEqual(report["selected_shards"], ["shard_terraform"])
+        self.assertEqual(report["selected_shards"], ["shard_contracts", "shard_terraform"])
         report.update(always=mapping["steps"]["always"], changed=[{"status":"M", "path":"README.md"}],
                       identity={"pr": 1}, artifacts={})
         report["plan_sha256"] = impact.plan_hash(report, mapping)
         needs = fixture_jobs(report, mapping)
         outputs = needs["plan"]["outputs"]
         self.assertEqual(impact.verify_job_results(report, needs, mapping)["status"], "passed")
-        for name, outcome in (("shard_terraform", "skipped"), ("shard_contracts", "success"),
+        for name, outcome in (("shard_terraform", "skipped"), ("shard_registry", "success"),
                               ("shard_terraform", "cancelled")):
             broken = {**needs, name: {"result": outcome}}
             with self.subTest(name=name, outcome=outcome), self.assertRaises(CatalogError):
@@ -1454,7 +1454,7 @@ class ParallelPolicyTests(unittest.TestCase):
 
     def trace(self, reverse=False):
         rows = []
-        values = dict(zip(self.r.A + self.r.B, [1,31,24,39,None,None,189,37,100,None,15,40,55,36,84,48,20,20,23,21,57]))
+        values = dict(zip(self.r.A + self.r.B, [1,31,24,39,None,None,57,189,37,100,None,20,23,21,15,40,55,36,84,48,20]))
         def add(phase, task, lane, start, end):
             rows.append(dict(phase=phase, id=task, lane=lane, slot=self.r.slot(phase,task),
                              rc=0, signal=None, cleanup_ok=True, start_ns=start, end_ns=end,
@@ -1463,8 +1463,8 @@ class ParallelPolicyTests(unittest.TestCase):
         for pos,(phase,name) in enumerate(self.r.schedule()):
             add(phase, name, "prep", pos*2+1, pos*2+2)
         for i,name in enumerate(self.r.A):
-            start = 50 + i*3 if i < 6 else 90 + (i-6)*10
-            add("run", name, "A", start, start+8 if i >= 6 else start+2)
+            start = 50 + i*3 if i < 7 else 90 + (i-7)*10
+            add("run", name, "A", start, start+8 if i >= 7 else start+2)
         for i,name in enumerate(self.r.B):
             start = 51+i*3 if i<2 else 95+(i-2)*(2 if reverse else 6)
             add("run",name,"B",start,start+1)
@@ -1473,11 +1473,11 @@ class ParallelPolicyTests(unittest.TestCase):
     def test_T146_full_inventory(self):
         r,n = self.fixture()
         expected = {
-            "plan":"format hygiene ci_policy",
+            "plan":"format hygiene",
             "shard_registry":"integration_contracts",
             "shard_runtime":"kubernetes_runtime kubernetes_runtime_plan",
             "shard_runtime_apply":"kubernetes_runtime_apply kubernetes_certificates image_mirror",
-            "shard_contracts":"emulator_contracts_unit emulator_contracts_rehearsal emulator_contracts_ledger_tests emulator_contracts_ledger_check",
+            "shard_contracts":"ci_policy emulator_contracts_unit emulator_contracts_rehearsal emulator_contracts_ledger_tests emulator_contracts_ledger_check",
             "shard_terraform":("provider_cache disk_cleanup storage_after_cleanup terraform storage_final "
                  "dev storage_after_first_init cognito committed_values toolkit storage_after_modules "
                  "root_integration secrets account_policies iam reference self_tests lambda_workload artifact_bucket "
@@ -1490,12 +1490,12 @@ class ParallelPolicyTests(unittest.TestCase):
         self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],45)
         self.assertEqual([len(self.i.inventory(r,self.mapping,j)[2]) for j in
                           ("plan","shard_contracts","shard_registry","shard_runtime","shard_runtime_apply",
-                           "shard_terraform")], [3,4,1,2,3,32])
+                           "shard_terraform")], [2,5,1,2,3,32])
 
     def test_T147_valid_partial(self):
         r,n = self.fixture(False)
         self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],8)
-        self.assertEqual(sum(v["result"]=="skipped" for v in n.values()),4)
+        self.assertEqual(sum(v["result"]=="skipped" for v in n.values()),3)
         n["shard_registry"]["outputs"]={"receipt":""}
         self.assertEqual(self.i.verify_job_results(r,n,self.mapping)["logical_count"],8)
         import test_ci
@@ -1521,16 +1521,18 @@ class ParallelPolicyTests(unittest.TestCase):
                                                           "kubernetes_runtime_apply",
                                                           "emulator_contracts_ledger_tests"])
                     self.assertEqual(partial["selected"], report["selected"])
-                _,live,owned=self.i.inventory(partial,self.mapping,"shard_terraform")
-                self.assertTrue(expected <= live and expected <= set(owned))
+                jobs=[self.i.inventory(partial,self.mapping,job) for job in partial["selected_shards"]]
+                live=set().union(*(row[1] for row in jobs))
+                self.assertTrue(expected <= live and expected <= {step for row in jobs for step in row[2]})
                 self.assertNotIn("lane_batch",live)
-        for key in ("network","secrets","integration_contracts","kubernetes_runtime"):
+        for key,job in (("network","shard_terraform"),("secrets","shard_terraform"),
+                        ("integration_contracts","shard_registry"),("kubernetes_runtime","shard_runtime")):
             with self.subTest(key=key):
                 selected = analysis.expand(["dev",key,"emulator_contracts_unit"])
                 self.assertEqual(set(selected),{"dev","storage_after_first_init",key,"emulator_contracts_unit"})
                 r,n = self.fixture(False,selected)
-                self.assertEqual(r["selected_shards"], ["shard_contracts","shard_terraform"])
-                _,live,owned = self.i.inventory(r,self.mapping,"shard_terraform")
+                self.assertEqual(r["selected_shards"], sorted({"shard_contracts","shard_terraform",job}))
+                _,live,owned = self.i.inventory(r,self.mapping,job)
                 self.assertIn(key,live)
                 self.assertIn(key,owned)
                 self.assertNotIn("lane_batch",live)
@@ -1787,7 +1789,7 @@ class ParallelPolicyTests(unittest.TestCase):
                 self.i.sharded_report(self.mapping,report)
         for bad in ("missing","duplicate","unknown","cycle","cross"):
             m = copy.deepcopy(self.mapping)
-            group = m["full_partition"]["shard_terraform"]
+            group = m["shard_partition"]["shard_terraform"]
             if bad=="missing":
                 group.pop()
             elif bad=="duplicate":
@@ -1888,7 +1890,7 @@ class ParallelPolicyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder,"report.json")
             path.write_text(json.dumps(report))
-            for key,outcome in (("network","success"),("lane_batch","skipped"),("ci_policy","success")):
+            for key,outcome in (("network","success"),("lane_batch","skipped"),("format","success")):
                 results={k:dict.fromkeys(("outcome","conclusion"),"success" if k in live else "skipped") for k in ids}
                 results[key]=dict.fromkeys(("outcome","conclusion"),outcome)
                 with self.assertRaisesRegex(self.i.ImpactError,key):

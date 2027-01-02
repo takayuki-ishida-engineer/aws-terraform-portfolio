@@ -3,12 +3,12 @@
 ## CI-PERF-02 candidate and acceptance evidence
 
 PR Safety keeps its protected check name. On a FULL run, the planner checks
-changed files once, authenticates Terraform and runs format, hygiene and CI
-policy before five bounded jobs. Each runner checks its own checkout and
+changed files once, authenticates Terraform and runs format and hygiene before
+five bounded jobs. The contracts job runs the CI policy. Each runner checks its own checkout and
 closure. The aggregate independently reconstructs the plan, rejects unexpected
 outcomes and accounts for 45 logical checks. The separate Offline Contracts
-run remains mandatory. IMPACT retains its selective Terraform and contracts
-paths. Direct Full and its integration wrapper retain their own job layouts.
+run remains mandatory. IMPACT uses the same jobs and runs only the selected
+steps. Direct Full and its integration wrapper retain their own job layouts.
 
 The generated workflow and terraform_lane_tasks.sh share the same source in
 terraform-offline-ci.yml. Use the generator's paired write/check operations
@@ -67,11 +67,36 @@ replaces later byte-identical copies with `null`. All plans, outcomes and diagno
 
 **Runtime tests on two runners.** `kubernetes_runtime_plan` runs the plan and receipt suites.
 `kubernetes_runtime_apply` runs the status and apply suites and installs the pinned Helm
-itself. FULL mode gives the second step its own job (`shard_runtime_apply`).
+itself. The second step has its own job (`shard_runtime_apply`).
 
 **Registered fixtures in parallel.** `integration_contracts` unpacks the pinned provider once
 and runs at most four Terraform fixtures at a time, each in its own process, data directory
 and settings. The archive, every unpacked byte and the Terraform binary are checked per fixture.
+
+## One job layout and a FULL request in the pull request (2027-01-02)
+
+**One layout for both modes.** IMPACT and FULL use the same five jobs. `ci_policy` always runs in
+`shard_contracts`, next to the Terraform job instead of before it. An IMPACT run no longer runs
+`ci_policy`, the runtime steps and `integration_contracts` one after the other in the Terraform job.
+Every step, the 45 logical checks and the aggregate stay the same, and a failed `ci_policy` still
+fails the required check.
+
+**Lane balance.** Lane A now also runs `cloudwatch_logs` before Lambda, and `tfstate`, `registry`
+and `developer_access` after it. With the step times of two earlier runs, the batch ends 76 to 103
+seconds sooner. This is a calculation, not a measured run.
+
+**Terraform fixtures.** The registered PROD fixtures run Terraform and its provider for two to ten
+seconds each. Both run with `GOGC=off` and `GOMEMLIMIT=1GiB`, so they seldom collect garbage.
+56 fixtures took 112 instead of 150 seconds on four CPUs, with the same results.
+
+**FULL request.** The Owner can ask for FULL mode with one line in the text of the Owner's own pull
+request to `main`, before the push that starts the run:
+
+    Full-CI: owner-milestone
+
+The reasons are those of the Full CI dispatch. PR Safety then runs in FULL mode at once, so a
+documentation milestone needs no separate dispatch. The line can only add checks. An unknown reason
+or a second line stops the run. The line of another author is ignored.
 
 ## CI-PERF-03 impact analysis and timing
 

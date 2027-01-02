@@ -237,14 +237,15 @@ def toolchain():
 
 def offline_environment(private, mirror, directory, cache):
     """Terraform settings for one directory: the packed mirror only, no backend, profile or cloud access. The provider is
-    unpacked once into a cache of this run. Every later init compares the cached files with the lock again."""
+    unpacked once into a cache of this run. Every later init compares the cached files with the lock again. Terraform and
+    the provider live for a few seconds, so each collects garbage only when its heap comes near 1 GiB."""
     config = private / "terraform.rc"
     config.write_text("disable_checkpoint = true\nplugin_cache_dir = " + json.dumps(str(cache)) + "\nprovider_installation {\n  filesystem_mirror {\n    path = "
                       + json.dumps(str(mirror)) + '\n    include = ["registry.terraform.io/hashicorp/aws"]\n  }\n}\n')
     return {"PATH": "/usr/bin:/bin", "HOME": str(private), "TMPDIR": str(private), "CHECKPOINT_DISABLE": "1",
             "TF_CLI_CONFIG_FILE": str(config), "TF_DATA_DIR": str(directory / ".terraform"),
             "AWS_EC2_METADATA_DISABLED": "true", "AWS_CONFIG_FILE": "/dev/null",
-            "AWS_SHARED_CREDENTIALS_FILE": "/dev/null"}
+            "AWS_SHARED_CREDENTIALS_FILE": "/dev/null", "GOGC": "off", "GOMEMLIMIT": "1GiB"}
 
 
 def run_reader(workspace, reader, events, binary, directory, environment, private):

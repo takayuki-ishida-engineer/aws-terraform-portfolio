@@ -38,10 +38,11 @@ def graph(mapping, field, known):
 
 # Physical jobs never depend on the candidate's list of selected checks.
 FULL_LANES = {
-    "A": "root_integration secrets account_policies iam reference self_tests lambda_workload artifact_bucket http_api r1_r2_guards".split(),
-    "B": "network platform eks_platform private_ingress vpc api rest_core tfstate registry developer_access cloudwatch_logs".split(),
+    "A": "root_integration secrets account_policies iam reference self_tests cloudwatch_logs lambda_workload artifact_bucket http_api r1_r2_guards tfstate registry developer_access".split(),
+    "B": "network platform eks_platform private_ingress vpc api rest_core".split(),
 }
-PLAN_CHECKS = ("format", "hygiene", "ci_policy")
+PLAN_CHECKS = ("format", "hygiene")
+POLICY = ("ci_policy",)
 RUNTIME = ("kubernetes_runtime", "kubernetes_runtime_plan")
 RUNTIME_APPLY = ("kubernetes_runtime_apply", "kubernetes_certificates", "image_mirror")
 REGISTRY = ("integration_contracts",)
@@ -61,21 +62,15 @@ def require_layout(mapping):
     require(mapping.get("full_lanes") == FULL_LANES, "lane_identity")
     require(steps["always"] == ["provider_cache","disk_cleanup","storage_after_cleanup","terraform","format","hygiene","ci_policy","storage_final"], "always_inventory")
     require(set(steps["full_mode"]) == {"storage_after_modules"}, "storage_inventory")
-    require(mapping.get("required_shards") == ["shard_terraform"], "required_shard_inventory")
-    tf = set(SERIAL) | set(FULL_LANES["A"] + FULL_LANES["B"])
-    for full in (False, True):
-        wanted = {"shard_terraform": set(tf), "shard_contracts": set(CONTRACTS)}
-        if full:
-            wanted.update(shard_registry=set(REGISTRY), shard_runtime=set(RUNTIME),
-                          shard_runtime_apply=set(RUNTIME_APPLY))
-        else:
-            wanted["shard_terraform"].update(RUNTIME + RUNTIME_APPLY + REGISTRY)
-        actual = shard_catalog(mapping, full=full)
-        require({name: set(group) for name, group in actual.items()} == wanted, "foreign_partition")
+    require(mapping.get("required_shards") == ["shard_contracts", "shard_terraform"], "required_shard_inventory")
+    wanted = {"shard_terraform": set(SERIAL) | set(FULL_LANES["A"] + FULL_LANES["B"]),
+              "shard_contracts": set(CONTRACTS), "shard_registry": set(REGISTRY),
+              "shard_runtime": set(RUNTIME), "shard_runtime_apply": set(RUNTIME_APPLY)}
+    require({name: set(group) for name, group in shard_catalog(mapping).items()} == wanted, "foreign_partition")
     return True
 
 
-def shard_catalog(mapping, *, full=False):
+def shard_catalog(mapping):
     """Co-locate each dependency/companion component to preserve job-local files."""
     known = identifiers(mapping["steps"]["selectable"], "selectable")
     require(bool(known), "no_selectable_steps")
@@ -104,7 +99,7 @@ def shard_catalog(mapping, *, full=False):
     # Preserve the Terraform/provider-cache domain on one runner; the
     # existing Offline Contracts commands have no cross-shard file inputs.
     if "shard_partition" in mapping:
-        groups = mapping.get("full_partition" if full else "shard_partition")
+        groups = mapping["shard_partition"]
         require(isinstance(groups, dict) and bool(groups), "invalid_shard_partition")
         require(all(re.fullmatch(r"shard_[a-z][a-z0-9_]*", name) for name in groups), "invalid_shard_name")
         require(all(isinstance(group, list) and group for group in groups.values()), "empty_shard")
@@ -141,7 +136,7 @@ def select_shards(mapping, impacted, *, changed_count, enumerated_count,
     Full fallback requires an independently established complete catalog;
     passing a boolean here is not itself proof of that condition.
     """
-    groups = shard_catalog(mapping, full=full)
+    groups = shard_catalog(mapping)
     known = set(mapping["steps"]["selectable"])
     impacted = identifiers(impacted, "impacted")
     require(impacted <= known, "unknown_impacted_step")

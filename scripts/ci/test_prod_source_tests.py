@@ -227,6 +227,7 @@ class RegisterTests(unittest.TestCase):
         self.assertEqual({name: value for name, value in values.items() if name.startswith("AWS_")},
                          {"AWS_CONFIG_FILE": "/dev/null", "AWS_EC2_METADATA_DISABLED": "true",
                           "AWS_SHARED_CREDENTIALS_FILE": "/dev/null"})
+        self.assertEqual((values["GOGC"], values["GOMEMLIMIT"]), ("off", "1GiB"))
 
     def test_python_files_run_alone_and_exactly(self):
         source = ("import os\nimport unittest\n\n\nclass Case(unittest.TestCase):\n"
