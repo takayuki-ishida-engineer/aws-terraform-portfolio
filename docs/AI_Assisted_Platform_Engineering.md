@@ -88,9 +88,11 @@ For tasks like these, I can coordinate handoffs manually. These options would re
 
 The median was **35m 32s**. All three timestamp pairs were available. The intervals include waiting, CI and review. These PRs differ in scope and cannot establish engineering effort or a productivity gain from AI.
 
-## What I will measure at project closeout
+<a id="what-i-will-measure-at-project-closeout"></a>
 
-I will summarize existing records once at closeout. The public table will state its UTC cutoff before the final edit. The completion record will capture the actual finish after the final merge. For each measure, I will report sources, coverage, eligible counts, exclusions, missing records and reasons, plus numerators and denominators where applicable. I will mark unsupported results and ratios with a zero denominator as unavailable. Missing values stay missing.
+## What the timing evidence can support
+
+The examples above cover individual changes. They cannot establish a project-wide effect on delivery time, cost or quality. The following measures would require comparable work and consistent records. They are examples for a future evaluation. No project-wide closeout study was performed.
 
 | Measure | Calculation |
 |---|---|
