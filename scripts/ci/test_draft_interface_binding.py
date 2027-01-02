@@ -189,6 +189,12 @@ class DraftBindings(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("handoff_binding", ROOT / "cicd/promotion/handoff_binding.py")
         handoff = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(handoff)
+        contracts, *rest = (json.loads((ROOT / path).read_text(encoding="utf-8")) for path in handoff.CATALOG_PATHS)
+        # The registered contracts do not hold the signal registry yet, so that module refuses them as they are.
+        with self.assertRaisesRegex(handoff.BindingError, "primary-signal-registry"):
+            handoff.catalog()
+        later = handoff._compile(dict(contracts, signal_contracts_v1=handoff._SIGNAL_REGISTRY), *rest)
+        handoff.catalog = lambda: later
 
         def routes(binder, edge_id, payload, origin=None, *, sent=None, proof=None):
             """Every public entry that can accept this payload, for one of the two binding modules."""

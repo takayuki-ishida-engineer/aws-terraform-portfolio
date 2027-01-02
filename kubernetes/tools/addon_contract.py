@@ -18,7 +18,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = json.loads((ROOT / "kubernetes/addons/contracts.json").read_text(encoding="utf-8"))
-PRIVATE = re.compile(r"[0-9]{12}\.dkr\.ecr\.ca-central-1\.amazonaws\.com")
+REGISTRY = json.loads((ROOT / "kubernetes/images.lock.json").read_text(encoding="utf-8"))["registry"]["host"]
+PRIVATE = re.compile("[0-9]{12}".join(map(re.escape, REGISTRY.split("${account_id}"))))
 WRITES = {"create", "delete", "deletecollection", "patch", "update", "*"}
 
 
