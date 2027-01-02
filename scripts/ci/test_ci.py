@@ -1792,13 +1792,11 @@ def probe_generator_condition(module):
     text = module.generate()
     cat = impact.integration_catalog
     lanes = set(cat.FULL_LANES["A"] + cat.FULL_LANES["B"])
-    moved = lanes | set(cat.RUNTIME + cat.REGISTRY)
     for step_id in analysis().selectable:
         selected = f"contains(fromJSON(steps.impact.outputs.selected), '{step_id}')"
-        prefix = "steps.impact.outputs.full_ci_required == 'false' && " if step_id in moved else ""
+        prefix = "steps.impact.outputs.full_ci_required == 'false' && " if step_id in lanes else ""
         assert "if: $" + "{{ " + prefix + selected + " }}" in text, step_id + " not gated"
-        if step_id in cat.RUNTIME + cat.REGISTRY:
-            assert "if: $" + "{{ " + selected + " }}" in text, step_id + " missing FULL gate"
+        assert text.count("        id: " + step_id + "\n") == 1, step_id + " is not in exactly one job"
 
 
 def probe_generator_full_only(module):
@@ -1822,7 +1820,7 @@ def probe_verify_full_mode(module):
     mapping = impact.load_map(impact.Tree())
     workflow = impact.REPO / ".github/workflows/pr-safety-ci.yml"
     report = {"selected": list(mapping["steps"]["selectable"]), "always": list(mapping["steps"]["always"]),
-              "mode": "FULL", "full_ci_required": True, "shards": impact.integration_catalog.shard_catalog(mapping, full=True),
+              "mode": "FULL", "full_ci_required": True, "shards": impact.integration_catalog.shard_catalog(mapping),
               "selected_shards": list(impact.integration_catalog.PHYSICAL)}
     data = impact.yaml.safe_load(workflow.read_text(encoding="utf-8"))
     ids = [step["id"] for step in data["jobs"]["shard_terraform"]["steps"] if step.get("id")]
@@ -2640,6 +2638,20 @@ class HighRiskTests(unittest.TestCase):
             report = pair({path: text}).select(changes(path))
             self.assertFalse(report["full_ci_required"], (path, report["high_risk"]))
             self.assertIn("NOT REQUIRED", impact.verdict(report))
+        self.assertIn("OWNER REQUEST", impact.verdict({**report, "full_ci_required": True,
+                                                       "notes": [impact.OWNER_REQUEST + "owner-milestone"]}))
+
+        def asked(body, author="owner"):
+            return impact.owner_full_request({"pull_request": {"body": body, "user": {"login": author}},
+                                              "repository": {"owner": {"login": "owner"}}})
+        self.assertEqual(asked("Text\r\n\r\nFull-CI: owner-milestone\r\nMore"), "owner-milestone")
+        for body in (None, "", "Full-CI owner-milestone", "See Full-CI: owner-milestone"):
+            self.assertIsNone(asked(body), body)
+        self.assertIsNone(asked("Full-CI: owner-milestone", "other"))
+        self.assertIsNone(impact.owner_full_request({"pull_request": {"body": "Full-CI: owner-milestone"}}))
+        for body in ("Full-CI: other", "Full-CI:", "Full-CI: owner-milestone\nFull-CI: owner-milestone"):
+            with self.assertRaisesRegex(impact.ImpactError, "owner_full_request_reason"):
+                asked(body)
 
     def test_ci_logic_changes_start_full_ci(self):
         for path in ("scripts/ci/impact.py", "scripts/ci/expected_counts.py", ".github/workflows/terraform-offline-ci.yml"):

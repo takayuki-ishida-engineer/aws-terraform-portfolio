@@ -774,12 +774,30 @@ def summary(report):
     return "\n".join(lines) + "\n"
 
 
+OWNER_REQUEST = "Owner requested FULL mode: "
+
+
+def owner_full_request(event):
+    """The reason in a `Full-CI: <reason>` line of the Owner's own pull request, or None. It can only add checks."""
+    from full_ci_trigger import REASONS
+
+    pull, owner = event["pull_request"], (event.get("repository") or {}).get("owner") or {}
+    found = re.findall(r"(?m)^Full-CI:(.*)$", pull.get("body") or "")
+    if not found or not owner.get("login") or (pull.get("user") or {}).get("login") != owner["login"]:
+        return None
+    require(len(found) == 1 and found[0].strip() in REASONS, "owner_full_request_reason")
+    return found[0].strip()
+
+
 def verdict(report):
     """One line a reviewer and the Owner act on before merge approval."""
     if not report["full_ci_required"]:
         return ("Full CI verdict: NOT REQUIRED by the impact map (IMPACT mode). PR Safety CI PASS suffices unless the Owner "
-                "designates a milestone, which uses the Owner Full CI dispatch on the exact HEAD.")
+                "designates a milestone: a Full-CI line in the pull request text, or the Owner Full CI dispatch.")
     categories = ", ".join(report["high_risk"]) or "registered integration Full route"
+    if not report["high_risk"] and any(note.startswith(OWNER_REQUEST) for note in report.get("notes", ())):
+        return ("Full CI verdict: **FULL MODE - OWNER REQUEST**. This PR Safety CI run executes every selectable and "
+                "FULL-mode step; its PASS on this exact HEAD is the Full CI PASS (OD-CI-CONS-01).")
     if report["owner_dispatch_required"]:
         return ("Full CI verdict: **REQUIRED - FULL MODE - SECURITY-SENSITIVE LINES** (" + categories + "). This PR Safety CI "
                 "run executes every selectable and FULL-mode step; its PASS on this exact HEAD is the Full CI PASS (OD-CI-CONS-01).")
@@ -788,7 +806,7 @@ def verdict(report):
 
 
 PLAN_KEYS = ("selected", "selected_shards", "base", "head", "tested_tree", "mode", "plan_sha256")
-TF_ORDER = "provider_cache disk_cleanup storage_after_cleanup terraform format hygiene ci_policy dev storage_after_first_init root_integration network platform eks_platform private_ingress vpc secrets account_policies iam cloudwatch_logs reference self_tests lambda_workload artifact_bucket http_api r1_r2_guards kubernetes_runtime kubernetes_runtime_plan kubernetes_runtime_apply kubernetes_certificates image_mirror cognito lane_batch api rest_core tfstate registry developer_access committed_values storage_after_modules toolkit integration_contracts storage_final".split()
+TF_ORDER = "provider_cache disk_cleanup storage_after_cleanup terraform format hygiene dev storage_after_first_init root_integration network platform eks_platform private_ingress vpc secrets account_policies iam cloudwatch_logs reference self_tests lambda_workload artifact_bucket http_api r1_r2_guards cognito lane_batch api rest_core tfstate registry developer_access committed_values storage_after_modules toolkit storage_final".split()
 GEN_FILES = (".github/workflows/pr-safety-ci.yml", "scripts/ci/terraform_lane_tasks.sh")
 
 
@@ -898,7 +916,7 @@ def inventory(report, mapping, job):
     full = report["mode"] == "FULL"
     require(report["mode"] in ("FULL", "IMPACT") and report["full_ci_required"] is full, "mode_mismatch")
     cat.require_layout(mapping)
-    groups = cat.shard_catalog(mapping, full=full)
+    groups = cat.shard_catalog(mapping)
     require(report["shards"] == groups and report["always"] == mapping["steps"]["always"], "foreign_shard_catalog")
     selected = cat.identifiers(report["selected"], "selected")
     require(selected <= set(mapping["steps"]["selectable"]) and
@@ -907,7 +925,7 @@ def inventory(report, mapping, job):
     if "skipped" in report:
         require(report["skipped"] == [s for s in mapping["steps"]["selectable"] if s not in selected],
                 "skipped_inventory")
-    expected_jobs = sorted(k for k, group in groups.items() if full or k == "shard_terraform" or selected.intersection(group))
+    expected_jobs = sorted(k for k, group in groups.items() if full or k in mapping["required_shards"] or selected.intersection(group))
     require(report["selected_shards"] == expected_jobs, "selected_shard_identity")
     common = ["runner_gate", "checkout", "impact"]
     if job == "plan":
@@ -921,7 +939,7 @@ def inventory(report, mapping, job):
         owned = selected.intersection(groups[job])
         if job == "shard_terraform":
             ids = TF_ORDER
-            owned.update(report["always"])
+            owned.update(set(report["always"]).difference(cat.POLICY))
             if full:
                 owned.difference_update(cat.PLAN_CHECKS)
                 owned.update(mapping["steps"]["full_mode"])
@@ -931,6 +949,9 @@ def inventory(report, mapping, job):
                 active.add("lane_batch")
         else:
             ids = list(groups[job])
+            if job == "shard_contracts":
+                ids[:0] = cat.POLICY
+                owned.update(cat.POLICY)
             active = set(owned)
             if job == "shard_registry":
                 ids.insert(0, "terraform")
@@ -1241,9 +1262,14 @@ def main(argv=None, *, lane_reader=None):
                 report["high_risk"]["main-fu-registry"] = [ANCHOR]
                 report["owner_dispatch_required"] = not report["full_ci_automatic"]
             if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" and not args.base:
-                pull = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["pull_request"]
+                event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+                pull = event["pull_request"]
                 require(pull["base"]["sha"] == base and pull["head"]["sha"] == args.event_head, "integration_event_parent_mismatch")
                 integration_selection_gate(pull["base"]["ref"], pull["head"]["ref"], base_tree, changes, report)
+                reason = owner_full_request(event) if pull["base"]["ref"] == "main" else None
+                if reason:
+                    report.update(full_ci_required=True, full_ci_automatic=True, owner_dispatch_required=False,
+                                  notes=[*report["notes"], OWNER_REQUEST + reason])
             elif args.base_ref or args.head_ref:
                 require(args.base and args.head and args.base_ref and args.head_ref, "integration_prediction_needs_refs")
                 integration_selection_gate(args.base_ref, args.head_ref, base_tree, changes, report)

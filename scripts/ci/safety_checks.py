@@ -234,7 +234,7 @@ def check_workflow(name, text, impact_map):
             problems.append(prefix + ":timeout")
         allowed_if = None
         if name == Path(impact_map["pr_safety"]["workflow"]).name:
-            if job_id in impact_map.get("full_partition", {}):
+            if job_id in impact_map.get("shard_partition", {}):
                 allowed_if = "${{ contains(fromJSON(needs.plan.outputs.selected_shards), '" + job_id + "') }}"
             elif job_id == impact_map["pr_safety"]["job"]:
                 allowed_if = "${{ always() }}"

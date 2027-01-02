@@ -183,40 +183,6 @@ jobs:
           python3 scripts/repository-hygiene/check_tracked_files.py --self-test
           python3 scripts/repository-hygiene/check_tracked_files.py
 
-      - name: Verify the CI policy tooling, workflow safety, secret scan and real-operation guards
-        if: ${{ steps.impact.outputs.full_ci_required == 'true' }}
-        id: ci_policy
-        env:
-          KUBECONFIG: /dev/null
-        run: |
-          set -euo pipefail
-          umask 077
-          # Offline only. The PR Safety impact map, its generated workflow, the Full CI
-          # trigger and merge checks are tested (unit, negative and mutation); every
-          # workflow keeps its safety invariants; no tracked file holds a credential;
-          # and every real AWS/EKS operation entry point is refused under CI markers.
-          # The tests run behind a clean descriptor boundary (close_fds): the hosted
-          # step shell can hold an inherited descriptor that the fork guard refuses.
-          python3 scripts/ci/runtime_test_runner.py --clean-python-stdin <<'PYCI'
-          import sys, unittest
-          sys.path.insert(0, "scripts/ci")
-          from expected_counts import load
-          import test_ci
-          expected = load("ci_policy")
-          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_ci))
-          if not result.wasSuccessful() or result.skipped or result.testsRun != expected["tests"] or len(test_ci.MUTATIONS) != expected["mutations"]:
-              raise SystemExit("CI policy tooling tests failed, skipped or changed the reviewed counts.")
-          print("CI policy tooling tests passed:", result.testsRun, "- mutations detected:", len(test_ci.MUTATIONS))
-          import test_ci_integration
-          test_ci_integration.run_contract(load("ci_int_contract"))
-          PYCI
-          python3 scripts/ci/p1_trust_tests.py
-          python3 scripts/ci/pr_safety_workflow.py --check
-          python3 scripts/ci/impact.py check
-          python3 scripts/ci/safety_checks.py workflows
-          python3 scripts/ci/safety_checks.py secrets
-          python3 scripts/ci/safety_checks.py guards
-
       - name: Verify that exactly the selected and always-on steps ran and passed
         id: certify
         if: ${{ always() }}
@@ -339,6 +305,39 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/impact.py bind-plan --report "$RUNNER_TEMP/pr-safety-impact.json"
+
+      - name: Verify the CI policy tooling, workflow safety, secret scan and real-operation guards
+        id: ci_policy
+        env:
+          KUBECONFIG: /dev/null
+        run: |
+          set -euo pipefail
+          umask 077
+          # Offline only. The PR Safety impact map, its generated workflow, the Full CI
+          # trigger and merge checks are tested (unit, negative and mutation); every
+          # workflow keeps its safety invariants; no tracked file holds a credential;
+          # and every real AWS/EKS operation entry point is refused under CI markers.
+          # The tests run behind a clean descriptor boundary (close_fds): the hosted
+          # step shell can hold an inherited descriptor that the fork guard refuses.
+          python3 scripts/ci/runtime_test_runner.py --clean-python-stdin <<'PYCI'
+          import sys, unittest
+          sys.path.insert(0, "scripts/ci")
+          from expected_counts import load
+          import test_ci
+          expected = load("ci_policy")
+          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_ci))
+          if not result.wasSuccessful() or result.skipped or result.testsRun != expected["tests"] or len(test_ci.MUTATIONS) != expected["mutations"]:
+              raise SystemExit("CI policy tooling tests failed, skipped or changed the reviewed counts.")
+          print("CI policy tooling tests passed:", result.testsRun, "- mutations detected:", len(test_ci.MUTATIONS))
+          import test_ci_integration
+          test_ci_integration.run_contract(load("ci_int_contract"))
+          PYCI
+          python3 scripts/ci/p1_trust_tests.py
+          python3 scripts/ci/pr_safety_workflow.py --check
+          python3 scripts/ci/impact.py check
+          python3 scripts/ci/safety_checks.py workflows
+          python3 scripts/ci/safety_checks.py secrets
+          python3 scripts/ci/safety_checks.py guards
 
       - name: Offline unit negative and mutation contracts only
         if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'emulator_contracts_unit') }}
@@ -1311,40 +1310,6 @@ jobs:
           python3 scripts/repository-hygiene/check_tracked_files.py --self-test
           python3 scripts/repository-hygiene/check_tracked_files.py
 
-      - name: Verify the CI policy tooling, workflow safety, secret scan and real-operation guards
-        if: ${{ steps.impact.outputs.full_ci_required == 'false' }}
-        id: ci_policy
-        env:
-          KUBECONFIG: /dev/null
-        run: |
-          set -euo pipefail
-          umask 077
-          # Offline only. The PR Safety impact map, its generated workflow, the Full CI
-          # trigger and merge checks are tested (unit, negative and mutation); every
-          # workflow keeps its safety invariants; no tracked file holds a credential;
-          # and every real AWS/EKS operation entry point is refused under CI markers.
-          # The tests run behind a clean descriptor boundary (close_fds): the hosted
-          # step shell can hold an inherited descriptor that the fork guard refuses.
-          python3 scripts/ci/runtime_test_runner.py --clean-python-stdin <<'PYCI'
-          import sys, unittest
-          sys.path.insert(0, "scripts/ci")
-          from expected_counts import load
-          import test_ci
-          expected = load("ci_policy")
-          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_ci))
-          if not result.wasSuccessful() or result.skipped or result.testsRun != expected["tests"] or len(test_ci.MUTATIONS) != expected["mutations"]:
-              raise SystemExit("CI policy tooling tests failed, skipped or changed the reviewed counts.")
-          print("CI policy tooling tests passed:", result.testsRun, "- mutations detected:", len(test_ci.MUTATIONS))
-          import test_ci_integration
-          test_ci_integration.run_contract(load("ci_int_contract"))
-          PYCI
-          python3 scripts/ci/p1_trust_tests.py
-          python3 scripts/ci/pr_safety_workflow.py --check
-          python3 scripts/ci/impact.py check
-          python3 scripts/ci/safety_checks.py workflows
-          python3 scripts/ci/safety_checks.py secrets
-          python3 scripts/ci/safety_checks.py guards
-
       - name: Validate development root with its committed lock
         if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'dev') }}
         id: dev
@@ -2084,196 +2049,6 @@ jobs:
           set -euo pipefail
           python3 tests/check_r2_migration.py --self-test
 
-      - name: Verify pinned Kubernetes runtime rendering and security
-        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime') }}
-        id: kubernetes_runtime
-        env:
-          PYTHONDONTWRITEBYTECODE: "1"
-          KUBECONFIG: /dev/null
-        run: |
-          set -euo pipefail
-          umask 077
-          python3 kubernetes/tools/install_helm.py --destination "$RUNNER_TEMP/v5-tools/helm"
-          python3 kubernetes/tests/check_runtime.py --helm "$RUNNER_TEMP/v5-tools/helm" --report "$RUNNER_TEMP/runtime-verification.json"
-          python3 - <<'PYRUNTIME'
-          import json, os
-          from pathlib import Path
-          report=json.loads(Path(os.environ["RUNNER_TEMP"], "runtime-verification.json").read_text())
-          import sys; sys.path.insert(0, os.environ["GITHUB_WORKSPACE"] + "/scripts/ci"); from expected_counts import load
-          expected={**load("kubernetes_render"),"runtime_contract_version":5}
-          if report.get("status")!="passed" or report.get("complete_runtime") is not True or report.get("aws_api_calls")!=0 or report.get("kubernetes_api_calls")!=0 or any(report.get(k)!=v for k,v in expected.items()):
-              raise SystemExit("Actual Helm/schema/TLS/RBAC/mutation/evidence validation failed")
-          print("Observed Kubernetes runtime checks (not Terraform native cases):", report)
-          PYRUNTIME
-          python3 kubernetes/tests/check_runtime.py --np2b-offline --helm "$RUNNER_TEMP/v5-tools/helm"
-          python3 -m unittest discover -s kubernetes/tools -p test_rotation_receipts.py
-
-      - name: Verify the Kubernetes runtime input builder, offline plan, receipt safety foundation and refusals (items 6c-A, 6c-B3a)
-        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime_plan') }}
-        id: kubernetes_runtime_plan
-        env:
-          PYTHONDONTWRITEBYTECODE: "1"
-          KUBECONFIG: /dev/null
-        run: |
-          set -euo pipefail
-          umask 077
-          # Fake terraform, synthetic public.json and the pinned Helm installed above only:
-          # no cluster, no kubectl and no AWS API. The input builder is refused in CI; the
-          # plan may start no process but the pinned Helm, and a source mutation removing
-          # each guard must be detected. The 6c-B3a receipt, journal and transport-contract tests use
-          # temporary local stores and fakes only; status, apply and destroy are refused in CI.
-          # The next step runs the status and apply suites.
-          export K8S_RUNTIME_HELM="$RUNNER_TEMP/v5-tools/helm"
-          python3 - <<'PYRUNTIMEPLAN'
-          import sys, unittest
-          sys.path.insert(0, "scripts/local-workflow")
-          sys.path.insert(0, "scripts/ci")
-          from expected_counts import load
-          import test_k8s_runtime
-          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_runtime))
-          if not result.wasSuccessful() or result.skipped or result.testsRun != load("k8s_runtime_plan_tests")["tests"] or len(test_k8s_runtime.MUTATIONS) != load("k8s_runtime_plan_tests")["mutations"]:
-              raise SystemExit("Kubernetes runtime input/plan tests failed, skipped or changed the reviewed counts.")
-          print("Kubernetes runtime input/plan tests passed:", result.testsRun, "- guard mutations detected:", len(test_k8s_runtime.MUTATIONS))
-          PYRUNTIMEPLAN
-          # CI-PERF-01B candidate: bounded, independent offline receipt processes.
-          # A passing candidate run does not authorize adoption or merge. The runner
-          # relaunches its coordinator behind the same clean descriptor boundary.
-          python3 scripts/ci/runtime_test_runner.py --workers auto --suite receipt | tee "$RUNNER_TEMP/runtime-runner-receipt.jsonl"
-          python3 - "$RUNNER_TEMP/runtime-runner-receipt.jsonl" <<'PYRUNTIMECOUNTS'
-          import sys
-          sys.path.insert(0, "scripts/ci")
-          from expected_counts import load
-          from runtime_test_runner import read_evidence
-          # Keep executable load calls in the Step: impact.py binds these suites to it.
-          suites = read_evidence(sys.argv[1], suites=("receipt",), receipt_expected=load("k8s_runtime_receipt_tests"))
-          print("Kubernetes runtime receipt reviewed counts and evidence verified:",
-                [(suite["suite"], suite["testsRun"], len(suite["mutation_definitions"])) for suite in suites])
-          PYRUNTIMECOUNTS
-          python3 scripts/local-workflow/k8s_runtime.py plan --input kubernetes/tests/fixtures/runtime.json --helm "$K8S_RUNTIME_HELM" --fixture --format json > "$RUNNER_TEMP/runtime-plan.json"
-          python3 - <<'PYPLANREPORT'
-          import json, os
-          from pathlib import Path
-          report = json.loads(Path(os.environ["RUNNER_TEMP"], "runtime-plan.json").read_text())
-          stages = [(s["name"], s["count"]) for s in report["stages"]]
-          expected = [("namespaces", 2), ("base", 16), ("controller", 13), ("istiod", 12), ("gateway", 5), ("mesh_security", 5), ("admission", 4), ("binding_writer", 3), ("ingress", 2)]
-          if report.get("status") != "planned" or report.get("executed") is not False or report.get("kubernetes_api_calls") != 0 or report.get("aws_api_calls") != 0 \
-                  or report.get("resource_count") != 62 or stages != expected or report["stages"][-1]["execution"] != "BLOCKED (binding-writer method not approved)" \
-                  or report.get("not_implemented") != ["apply", "destroy"]:
-              raise SystemExit("Kubernetes runtime offline plan evidence changed; independent review required.")
-          print("Kubernetes runtime offline plan (fixture, nothing executed):", stages)
-          PYPLANREPORT
-          if python3 scripts/local-workflow/k8s_runtime_input.py --project acme --account-id 444455556666 --material /nonexistent --selections /nonexistent --out-dir /nonexistent --terraform /nonexistent; then
-            echo "k8s_runtime_input.py must be refused in CI" >&2
-            exit 1
-          fi
-          if python3 scripts/local-workflow/k8s_runtime.py status --input /nonexistent --helm /nonexistent --kubectl /nonexistent --terraform /nonexistent; then
-            echo "k8s_runtime.py status must be refused in CI" >&2
-            exit 1
-          fi
-          for operation in apply destroy; do
-            set +e
-            python3 scripts/local-workflow/k8s_runtime.py "$operation" --input /nonexistent 2> "$RUNNER_TEMP/refusal.txt"
-            refused=$?
-            set -e
-            if [ "$refused" -ne 1 ] || ! grep -q "operation_not_approved:$operation" "$RUNNER_TEMP/refusal.txt"; then
-              echo "k8s_runtime.py $operation must be refused (operation_not_approved)" >&2
-              exit 1
-            fi
-          done
-          if python3 scripts/local-workflow/k8s_runtime.py receipt verify --cluster --input /nonexistent --helm /nonexistent --receipt-dir /nonexistent --expect-manifest-sha256 0 --expect-input-sha256 0 --kubectl /nonexistent --terraform /nonexistent; then
-            echo "k8s_runtime.py receipt verify must not succeed in CI" >&2
-            exit 1
-          fi
-
-      - name: Verify the Kubernetes runtime read-only status and fake apply engine (items 6c-B1, 6c-B3b-Apply-A)
-        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_runtime_apply') }}
-        id: kubernetes_runtime_apply
-        env:
-          PYTHONDONTWRITEBYTECODE: "1"
-          KUBECONFIG: /dev/null
-        run: |
-          set -euo pipefail
-          umask 077
-          # Needs no other step, so FULL mode runs it on its own runner beside the step above.
-          # status reads only a fake kubectl's synthetic cluster; the apply engine runs only
-          # against an in-memory fake adapter and fake clock: no cluster, kubectl or AWS API.
-          python3 kubernetes/tools/install_helm.py --destination "$RUNNER_TEMP/v5-tools-apply/helm"
-          export K8S_RUNTIME_HELM="$RUNNER_TEMP/v5-tools-apply/helm"
-          python3 - <<'PYRUNTIMESTATUS'
-          import sys, unittest
-          sys.path.insert(0, "scripts/local-workflow")
-          sys.path.insert(0, "scripts/ci")
-          from expected_counts import load
-          import test_k8s_runtime_status
-          status_result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_runtime_status))
-          if not status_result.wasSuccessful() or status_result.skipped or status_result.testsRun != load("k8s_runtime_status_tests")["tests"] or len(test_k8s_runtime_status.MUTATIONS) != load("k8s_runtime_status_tests")["mutations"]:
-              raise SystemExit("Kubernetes runtime status tests failed, skipped or changed the reviewed counts.")
-          print("Kubernetes runtime status tests passed (fake kubectl only):", status_result.testsRun, "- guard mutations detected:", len(test_k8s_runtime_status.MUTATIONS))
-          PYRUNTIMESTATUS
-          python3 scripts/ci/runtime_test_runner.py --workers auto --suite apply | tee "$RUNNER_TEMP/runtime-runner-apply.jsonl"
-          python3 - "$RUNNER_TEMP/runtime-runner-apply.jsonl" <<'PYAPPLYCOUNTS'
-          import sys
-          sys.path.insert(0, "scripts/ci")
-          from expected_counts import load
-          from runtime_test_runner import read_evidence
-          # Keep executable load calls in the Step: impact.py binds these suites to it.
-          suites = read_evidence(sys.argv[1], suites=("apply",), apply_expected=load("k8s_runtime_apply_tests"))
-          print("Kubernetes runtime apply reviewed counts and evidence verified:",
-                [(suite["suite"], suite["testsRun"], len(suite["mutation_definitions"])) for suite in suites])
-          PYAPPLYCOUNTS
-
-      - name: Verify the DEV Kubernetes certificate script offline (finding F4)
-        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'kubernetes_certificates') }}
-        id: kubernetes_certificates
-        env:
-          PYTHONDONTWRITEBYTECODE: "1"
-          KUBECONFIG: /dev/null
-        run: |
-          set -euo pipefail
-          umask 077
-          # Real OpenSSL in temporary directories and a fake kubectl only: no cluster
-          # and no AWS API. register and delete are refused in CI, and the tests check
-          # that no key or certificate material reaches arguments or output.
-          python3 - <<'PYCERTS'
-          import os, sys, unittest
-          sys.path.insert(0, "scripts/local-workflow")
-          sys.path.insert(0, "scripts/ci")
-          from expected_counts import load
-          import test_k8s_certs
-          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_k8s_certs))
-          if not result.wasSuccessful() or result.skipped or result.testsRun != load("k8s_certificates_tests")["tests"]:
-              raise SystemExit("Kubernetes certificate script tests failed, skipped or changed the reviewed count.")
-          print("Kubernetes certificate script tests passed:", result.testsRun)
-          PYCERTS
-
-      - name: Verify the private ECR image mirror script offline (finding F18)
-        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'image_mirror') }}
-        id: image_mirror
-        env:
-          PYTHONDONTWRITEBYTECODE: "1"
-        run: |
-          set -euo pipefail
-          umask 077
-          # Fake aws, skopeo and terraform only: no registry, image pull or push and no
-          # AWS API. plan runs with process creation and sockets disabled, mirror is
-          # refused in CI, and a source mutation removing each guard must be detected.
-          python3 - <<'PYMIRROR'
-          import sys, unittest
-          sys.path.insert(0, "scripts/local-workflow")
-          sys.path.insert(0, "scripts/ci")
-          from expected_counts import load
-          import test_mirror_images
-          result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromModule(test_mirror_images))
-          if not result.wasSuccessful() or result.skipped or result.testsRun != load("image_mirror_tests")["tests"] or len(test_mirror_images.MUTATIONS) != load("image_mirror_tests")["mutations"]:
-              raise SystemExit("Image mirror script tests failed, skipped or changed the reviewed counts.")
-          print("Image mirror script tests passed:", result.testsRun, "- guard mutations detected:", len(test_mirror_images.MUTATIONS))
-          PYMIRROR
-          python3 scripts/local-workflow/mirror_images.py plan
-          if python3 scripts/local-workflow/mirror_images.py mirror --project acme --account-id 444455556666 --aws /nonexistent --skopeo /nonexistent; then
-            echo "mirror must be refused in CI" >&2
-            exit 1
-          fi
-
       - name: Verify V6 cognito actual Cognito plans and security
         if: ${{ contains(fromJSON(steps.impact.outputs.selected), 'cognito') }}
         id: cognito
@@ -2583,19 +2358,6 @@ jobs:
           python3 scripts/aws-policy-validation/policy_validation.py run \
             --bundle "$RUNNER_TEMP/policy-validation-bundle" \
             --output-dir "$RUNNER_TEMP/policy-validation-results"
-
-      - name: Execute registered integration contracts (offline)
-        if: ${{ steps.impact.outputs.full_ci_required == 'false' && contains(fromJSON(steps.impact.outputs.selected), 'integration_contracts') }}
-        id: integration_contracts
-        env:
-          MAIN_FU_TERRAFORM_BINARY: ${{ steps.terraform.outputs.binary }}
-          MAIN_FU_PROVIDER_ARCHIVE_URL: https://releases.hashicorp.com/terraform-provider-aws/6.72.0/terraform-provider-aws_6.72.0_linux_amd64.zip
-        run: |
-          set -euo pipefail
-          export MAIN_FU_PROVIDER_MIRROR
-          MAIN_FU_PROVIDER_MIRROR=$(mktemp -d "$RUNNER_TEMP/main-fu-provider-mirror.XXXXXX")
-          trap 'rm -rf -- "$MAIN_FU_PROVIDER_MIRROR"' EXIT
-          python3 scripts/ci/integration_catalog.py run-contracts
 
       - name: Record final provider and disk usage even after failure
         id: storage_final
