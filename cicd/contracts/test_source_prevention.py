@@ -126,6 +126,16 @@ class SourcePreventionTests(unittest.TestCase):
             self.copied(Path(directory), {})
             (Path(directory) / "infra/modules/alias").symlink_to("dashboard_sign_in", target_is_directory=True)
             self.assertIn((place, subject.UNREVIEWED), subject.check(directory))
+        # An earlier `terraform init` with a provider cache leaves links in the same tree. Only that exact place is accepted.
+        provider = "infra/modules/vpc/.terraform/providers/registry.terraform.io/hashicorp/aws/6.72.0/linux_amd64"
+        for link, accepted in ((provider, True), (provider.replace("/providers/", "/modules/"), False), ("infra/modules/vpc/.terraform/providers", False),
+                               (provider.replace("/.terraform/", "/"), False), ("infra/modules/vpc/.terraform", False)):
+            with self.subTest("working_directory_link", link=link), tempfile.TemporaryDirectory() as directory:
+                self.copied(Path(directory), {})
+                target = Path(directory) / link
+                target.parent.mkdir(parents=True)
+                target.symlink_to(Path(directory) / "infra/modules/dashboard_sign_in", target_is_directory=True)
+                self.assertEqual(subject.check(directory), [] if accepted else [(place, subject.UNREVIEWED)])
         with self.subTest("gate_removed"), tempfile.TemporaryDirectory() as directory:
             self.copied(Path(directory), {})
             (Path(directory) / gate).unlink()

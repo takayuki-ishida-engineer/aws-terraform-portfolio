@@ -90,11 +90,17 @@ def entrance_digest(root, row):
     return total.hexdigest()
 
 
+def source_links(root):
+    """Links in infra/. `terraform init` links its provider cache below .terraform/providers, which Git never tracks."""
+    links = [path.relative_to(root) for path in (root / "infra").rglob("*") if path.is_symlink()]
+    return [link for link in links if (".terraform", "providers") not in zip(link.parts[:-1], link.parts[1:-1])]
+
+
 def closed(root, place):
     """Nothing can create the entrance. Every doubt counts as open."""
     root, row = Path(root), CLOSED_ENTRANCES[place]
     gate, name, variable = root / row["gate"], row["module"].split("/")[-1], row["variable"]
-    if not gate.is_file() or any(path.is_symlink() for path in (root / "infra").rglob("*")) or entrance_digest(root, row) != row["sha256"]:
+    if not gate.is_file() or source_links(root) or entrance_digest(root, row) != row["sha256"]:
         return False
     for path in terraform_files(root / "infra"):  # callers, and override files of the gate, in every environment
         text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda match: chr(int(match.group(1), 16)), path.read_text(encoding="utf-8"))
